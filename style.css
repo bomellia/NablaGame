@@ -195,3 +195,26 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* Required swap selections are locked, not unavailable. */
 .card.swap-required:disabled{opacity:1;outline:2px dashed #e5c286;outline-offset:-3px;cursor:default}
+
+/* v0.48: HTML beginner guide; diagram shapes are inline SVG, not bitmaps. */
+#help-dialog{width:min(94%,760px);max-height:min(90dvh,920px);overflow:hidden}
+#help-dialog .dialog-header{padding:10px 14px;background:#2a241d;flex-shrink:0}
+#help-dialog .dialog-header h2{font:600 19px/1.4 system-ui,sans-serif;letter-spacing:.02em}
+.g-kicker{display:block;font:10px var(--rune);letter-spacing:.12em;color:var(--gold);margin-bottom:3px}
+#help-dialog .beginner-guide{max-height:calc(min(90dvh,920px) - 75px);overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:14px 16px 20px;font:14px/1.75 system-ui,"Noto Sans JP",sans-serif;color:#e5d6bd;overflow-wrap:anywhere}
+.beginner-guide p{margin:8px 0}.g-intro{color:#eee0c8}
+.g-nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}.g-nav a{padding:5px 8px;border:1px solid var(--line);text-decoration:none;font-size:12px;background:#32271d}
+.g-section{border-top:1px solid var(--line);padding:14px 0;scroll-margin-top:10px}
+.g-section h3{font-size:17px;line-height:1.45;margin:0 0 10px;color:#f0d7a6;display:flex;align-items:center;gap:9px}.g-section h3>span{font:15px Georgia;color:var(--gold);border:1px solid var(--line);padding:4px 5px}
+.g-section h4{font-size:14px;color:#dfc69a;margin:0 0 8px}
+.g-diagram{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;padding:10px 8px;border:1px solid #66543b;background:#17140f80;margin:8px 0;min-width:0}
+.g-seal{color:#c6aa7b;width:64px;max-width:24%;min-width:36px;display:flex;flex-direction:column;align-items:center;gap:2px;flex-shrink:1}
+.g-seal svg{display:block;width:100%;height:auto;fill:none;stroke:currentColor;stroke-width:.9}.g-seal .g-ring{opacity:.42}.g-seal .g-axis{opacity:.24}.g-seal .g-curve{stroke-width:1.7}.g-math{font:15px/1.3 Georgia,serif;text-align:center;white-space:normal}
+.g-card{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:58px;min-width:45px;padding:6px;flex-shrink:0;background:#d8c19a;color:#2b2118;border:1px solid #b18e5d;box-shadow:inset 0 0 0 3px #aa895d44;font:20px/1.2 Georgia,serif;position:relative}
+.g-card small{color:#8a6d48;font-size:10px;line-height:1;margin-bottom:3px}.g-card.g-picked,.g-seal.g-picked{outline:2px solid #9bd3bb;outline-offset:1px}.g-seal.g-picked{color:#a9e2d4}.g-mandatory{background:#aa8d6d;outline:2px dashed #e5c286;outline-offset:-3px}.g-broken{color:#c68769;opacity:.68}.g-broken .g-curve{stroke-dasharray:3 3}
+.g-arrow{font:20px Georgia;color:var(--gold);flex-shrink:0}.g-loss{color:#e4b29b;font:15px Georgia;white-space:nowrap}.g-count{display:flex;align-items:center;justify-content:center;gap:5px;width:100%}.g-count>div{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;text-align:center}.g-count .g-seal{max-width:100%;width:min(60px,100%)}.g-count strong{color:#dfc69a;font-size:12px}.g-button{padding:6px 9px;background:var(--paper);color:var(--ink);border:1px solid #b18e5d;font:13px Georgia;text-align:center;white-space:nowrap}
+.g-field{border:1px solid var(--line);padding:5px 8px;min-width:0}.g-field-label{font-size:11px;color:var(--gold)}.g-seals{display:flex;justify-content:center;align-items:center;gap:8px}.g-seals .g-seal{max-width:30%;width:56px}.g-player .g-seal{color:#a9e2d4}
+.g-screen{max-width:460px;margin:12px auto;border:1px solid var(--gold);padding:7px;display:grid;gap:6px;background:#191612}.g-screen-panel,.g-screen-hand{padding:7px;border:1px solid var(--line);font-size:12px;color:var(--gold)}.g-screen-panel .g-diagram{margin:5px 0;padding:6px}.g-screen-buttons,.g-hand-row{display:flex;gap:5px;justify-content:center}.g-screen-buttons .g-button{flex:1}.g-hand-row .g-card{flex:1;min-width:0}.g-callout{border-left:2px solid var(--gold);background:#b7a07812;padding:9px 12px;margin:12px 0}.g-callout p{margin:3px 0}.g-note,.g-footer{color:#bda98a;font-size:12px}.g-steps{padding-left:23px;margin:0}.g-steps li{padding:5px 0}.g-operation{margin:10px 0 15px}.g-swap-example{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.g-swap-example>div{display:grid;gap:4px;justify-items:center}.g-swap-example>div>small{font-size:11px}
+.beginner-guide details{border:1px solid var(--line);margin:9px 0;padding:7px 10px}.beginner-guide summary{cursor:pointer;color:#e6cda3;font-weight:600}.g-reference{display:grid;grid-template-columns:minmax(84px,30%) minmax(0,1fr);gap:0;margin:7px 0 0}.g-reference dt,.g-reference dd{padding:7px 3px;margin:0;border-top:1px solid #66543b66;font-size:12px}.g-reference dt{font-weight:600;color:#e1c494}
+@media(max-width:420px){#help-dialog .beginner-guide{padding:10px 10px 16px;font-size:13px}.g-diagram{gap:5px;padding:8px 5px}.g-seal{width:49px}.g-card{font-size:17px;min-width:39px;min-height:50px;padding:4px}.g-arrow{font-size:16px}.g-math{font-size:13px}.g-field{padding:4px}.g-section h3{font-size:16px}.g-seals{gap:5px}.g-reference{grid-template-columns:minmax(72px,30%) minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#help-dialog .beginner-guide{scroll-behavior:auto}}
