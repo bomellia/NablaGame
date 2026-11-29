@@ -1,6 +1,6 @@
 // Presentation-only AST projections. Only omit complete additive terms.
-import {toLatex} from './latex.js?v=0.28';
-import {orderedTerms} from './normalization.js?v=0.18';
+import {toLatex} from './latex.js?v=0.49';
+import {orderedTerms} from './normalization.js?v=0.49';
 import {inscription} from './sigil.js?v=0.28';
 const omitted=Object.freeze({t:'preview'});
 export function previewVariants(e){

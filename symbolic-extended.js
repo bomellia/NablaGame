@@ -1,10 +1,10 @@
-import {solveInverse} from './inverse-rules.js?v=0.18';
+import {solveInverse} from './inverse-rules.js?v=0.49';
 import {displayNumber} from './number-format.js?v=0.15';
 /* Additional special-function and deferred symbolic algebra for the game.
    Never assume an unproved limit has a numeric value. */
-import * as base from './symbolic.js?v=0.18';
-import {rationalNormalize,trigNormalize,orderedTerms} from './normalization.js?v=0.18';
-export * from './symbolic.js?v=0.18';
+import * as base from './symbolic.js?v=0.49';
+import {rationalNormalize,trigNormalize,orderedTerms} from './normalization.js?v=0.49';
+export * from './symbolic.js?v=0.49';
 const n=base.constant, X=base.x, add=base.add, pow=base.pow;
 // Canonicalize basic trigonometric quotients before they become large trees.
 // tan(a) has precisely the domain of sin(a)/cos(a); unlike cancelling x/x,

@@ -76,17 +76,23 @@ function splitCoef(e) {
   return [1,e];
 }
 export function add(...items) {
-  const flat=[];
-  for(const e of items.flat()) {if(e.t==='a') flat.push(...e.v);else flat.push(e);}
   const map=new Map();let total=0;
-  for(const e of flat) {
-    if(e.t==='n'){ total+=e.v; continue; }
-    const [c,base]=splitCoef(e), id=sig(base);
-    const old=map.get(id);
-    map.set(id,{base,c:tidy((old?.c||0)+c)});
+  // Flatten sums and scalar multiples of sums only. Do not expand products
+  // of two nonconstant factors or powers: that can grow exponentially.
+  function collect(e,scale=1) {
+    if(e.t==='a'){for(const v of e.v)collect(v,scale);return;}
+    if(e.t==='n'){total+=scale*e.v;return;}
+    const [c,base]=splitCoef(e),k=tidy(scale*c);
+    if(!Number.isFinite(k))throw new Unsupported('数値が大きすぎます');
+    if(near(k))return;
+    if(base.t==='a'||base.t==='n'){collect(base,k);return;}
+    const id=sig(base),old=map.get(id);
+    map.set(id,{base,c:tidy((old?.c||0)+k)});
   }
+  for(const e of items.flat())collect(e);
   const out=[];
   for(const {base,c} of map.values()) if(!near(c)) out.push(mul(n(c),base));
+  if(!Number.isFinite(total))throw new Unsupported('数値が大きすぎます');
   if(!near(total)) out.push(n(total));
   out.sort(keyOrder);
   return out.length===0?n(0):out.length===1?out[0]:{t:'a',v:out};
