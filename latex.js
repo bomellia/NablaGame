@@ -139,7 +139,7 @@ export function mathMarkup(latex,fallback=''){
  // All produced LaTeX originates in this module from known AST node kinds.
  // KaTeX sanitizes the markup; when the CDN is unavailable show readable text.
  if(typeof window!=='undefined'&&window.katex){
-  try{return window.katex.renderToString(latex,{displayMode:false,throwOnError:false,strict:'ignore',trust:false,maxExpand:500});}catch{}
+  try{return window.katex.renderToString(latex,{displayMode:false,throwOnError:true,strict:'ignore',trust:false,maxExpand:500});}catch{}
  }
  return escapeText(fallback||latex);
 }

@@ -10,6 +10,7 @@
     "test:v53": "node --test tests/v53.test.mjs tests/v53-ui.test.mjs",
     "test:v54": "node --test tests/v54.test.mjs",
     "test:v56": "node --test tests/v55-ui.test.mjs",
-    "test:v57": "node --test tests/v57.test.mjs"
+    "test:v57": "node --test tests/v57.test.mjs",
+    "test:v58": "node --test tests/v58.test.mjs"
   }
 }

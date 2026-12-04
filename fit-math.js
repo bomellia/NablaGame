@@ -39,20 +39,21 @@ export function fitMath(root){
   let scale=measure(),abbreviated=false;
   const needsPreview=!!basis&&scale<.72;
   if(needsPreview&&state?.variants.length){
-   let best={html:state.full,scale};
+   let best={html:state.full,scale,complete:true};
    for(const variant of state.variants){
     let html=state.rendered.get(variant.latex);
     if(html===undefined){html=mathMarkup(variant.latex,variant.text);state.rendered.set(variant.latex,html);}
     ink.innerHTML=html;
     const candidate=measure();
-    if(candidate>best.scale)best={html,scale:candidate};
-    if(candidate>=.72){best={html,scale:candidate};break;}
+    if(candidate>best.scale)best={html,scale:candidate,complete:!!variant.complete};
+    if(candidate>=.72){best={html,scale:candidate,complete:!!variant.complete};break;}
    }
    ink.innerHTML=best.html;scale=best.scale;
-   abbreviated=best.html!==state.full;
-   // Preserve a tap-to-inspect affordance instead of shrinking to illegibility.
-   if(scale<.42){ink.innerHTML=mathMarkup('\\cdots','…');scale=measure();abbreviated=true;}
+   abbreviated=!best.complete;
   }
+  // Preserve a tap-to-inspect affordance instead of shrinking to illegibility.
+  // The complete formula is always available via the existing seal inspector.
+  if(basis&&scale<.42&&box.dataset?.previews!==undefined){ink.innerHTML=mathMarkup('\\cdots','…');scale=measure();abbreviated=true;}
   box.classList?.toggle('equation-abbreviated',abbreviated);
   ink.style.transform='scale('+scale+')';
  }
