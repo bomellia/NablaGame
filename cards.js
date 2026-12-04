@@ -4,18 +4,28 @@
 export const CARDS = [
   {id:'ZERO',label:'0',kind:'function',count:1,description:'基底0の追加／乗除算の材料'},
   {id:'ONE',label:'1',kind:'function',count:2,description:'基底1の追加／乗除算の材料'},
-  {id:'X',label:'x',kind:'function',count:3,description:'基底xの追加／乗除算の材料'},
-  {id:'X2',label:'x²',kind:'function',count:2,description:'基底x²の追加／乗除算の材料'},
-  {id:'EXP',label:'eˣ',kind:'function',count:3,description:'基底eˣの追加／乗除算の材料'},
-  {id:'SIN',label:'sin x',kind:'function',count:3,description:'基底sin xの追加／乗除算の材料'},
-  {id:'COS',label:'cos x',kind:'function',count:3,description:'基底cos xの追加／乗除算の材料'},
-  {id:'NEGEXP',label:'e⁻ˣ',kind:'function',count:3,description:'減衰指数関数：基底追加・乗除算の材料'},
-  {id:'TAN',label:'tan x',kind:'function',count:2,description:'正接：基底追加・乗除算の材料'},
-  {id:'LN_X',label:'ln x',kind:'function',count:2,description:'自然対数：基底追加・乗除算の材料'},
-  {id:'RECIP_X',label:'1/x',kind:'function',count:3,description:'逆数：基底追加・乗除算の材料'},
-  {id:'ROOT_X',label:'√x',kind:'function',count:2,description:'平方根：基底追加・乗除算の材料'},
+  {id:'X',label:'x',kind:'function',count:1,description:'基底xの追加／乗除算の材料'},
+  {id:'X2',label:'x²',kind:'function',count:1,description:'基底x²の追加／乗除算の材料'},
+  {id:'EXP',label:'eˣ',kind:'function',count:1,description:'基底eˣの追加／乗除算の材料'},
+  {id:'SIN',label:'sin x',kind:'function',count:1,description:'基底sin xの追加／乗除算の材料'},
+  {id:'COS',label:'cos x',kind:'function',count:1,description:'基底cos xの追加／乗除算の材料'},
+  {id:'NEGEXP',label:'e⁻ˣ',kind:'function',count:1,description:'減衰指数関数：基底追加・乗除算の材料'},
+  {id:'TAN',label:'tan x',kind:'function',count:1,description:'正接：基底追加・乗除算の材料'},
+  {id:'LN_X',label:'ln x',kind:'function',count:1,description:'自然対数：基底追加・乗除算の材料'},
+  {id:'RECIP_X',label:'1/x',kind:'function',count:1,description:'逆数：基底追加・乗除算の材料'},
+  {id:'ROOT_X',label:'√x',kind:'function',count:1,description:'平方根：基底追加・乗除算の材料'},
   {id:'CAUCHY',label:'1/(1+x²)',kind:'function',count:2,description:'コーシー型関数：基底追加・乗除算の材料'},
   {id:'GAUSS',label:'e⁻ˣ²',kind:'function',count:2,description:'ガウス関数：基底追加・乗除算の材料'},
+  {id:'C_LINEAR',label:'x+i',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_QUAD',label:'x²+ix',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_EULER',label:'eⁱˣ',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_NEG_EULER',label:'e⁻ⁱˣ',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_RECIP',label:'1/(x+i)',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_DAMPED',label:'e⁽⁻¹⁺ⁱ⁾ˣ',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_SIN',label:'sin x+ix',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_EXP',label:'eˣ+i',kind:'function',count:2,complex:true,description:'複素基底の追加・合成材料'},
+  {id:'C_CUBIC',label:'x³+ix²',kind:'function',count:1,complex:true,expansion:true,strategy:true,description:'複素基底の追加・合成材料'},
+  {id:'C_COS',label:'cos x+ix',kind:'function',count:1,complex:true,expansion:true,strategy:true,description:'複素基底の追加・合成材料'},
   {id:'NABLA',label:'∇',kind:'global',count:8,description:'対象の場全体を1階微分'},
   {id:'DELTA',label:'Δ',kind:'global',count:2,description:'対象の場全体を2階微分'},
   {id:'DIFF',label:'d/dx',kind:'single',count:8,description:'指定した基底を微分'},
@@ -39,8 +49,8 @@ export const CARDS = [
   {id:'INT_ALL',label:'∫₋ₐᵃ',kind:'interval',count:3,description:'対称積分：区間を選択（収束と結果が確定する場合のみ）'},
   {id:'LAPLACE',label:'ℒ',kind:'single',count:2,description:'ラプラス変換（結果確定時のみ）'},
   // Tactical expansion (v0.33): new functions and noncommutative arithmetic.
-  {id:'X3',label:'x³',kind:'function',count:2,expansion:true,strategy:true,description:'三次関数を追加・演算材料に使用'},
-  {id:'ABS_X',label:'|x|',kind:'function',count:2,expansion:true,strategy:true,description:'絶対値関数を追加・演算材料に使用'},
+  {id:'X3',label:'x³',kind:'function',count:1,expansion:true,strategy:true,description:'三次関数を追加・演算材料に使用'},
+  {id:'ABS_X',label:'|x|',kind:'function',count:1,expansion:true,strategy:true,description:'絶対値関数を追加・演算材料に使用'},
   {id:'ADD',label:'+',kind:'boardBinary',count:2,expansion:true,strategy:true,description:'相手の場の2基底を選び、最初の基底を f+g に置換'},
   {id:'SUB',label:'−',kind:'boardBinary',count:2,expansion:true,strategy:true,description:'相手の場の2基底を選び、最初の基底を f−g に置換'},
   {id:'SCALE',label:'x↦ax',kind:'scale',count:2,expansion:true,strategy:true,description:'f(x)をf(ax)へ変換（a=1/2, 2, i）'},
@@ -52,6 +62,7 @@ export const CARDS = [
 export const CARD_MAP = Object.fromEntries(CARDS.map(card=>[card.id,card]));
 export const CONSTANTS = [-2,-1,0,1,2];
 export const FUNCTION_CARDS = CARDS.filter(c=>c.kind==='function').map(c=>c.id);
+export const COMPLEX_FUNCTION_CARDS=CARDS.filter(c=>c.complex).map(c=>c.id);
 export const makeDeck = (extended=true) => CARDS.flatMap(c=>!extended&&c.expansion?[]:Array(c.count).fill(c.id));
 
 export const HAND_SIZE=8;

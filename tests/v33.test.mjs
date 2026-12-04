@@ -36,7 +36,7 @@ test('retained expansion functions and reciprocal',()=>{
 
 test('diverse openings sample all families, allow moderate imbalance and retain independent constant direction',()=>{
  const pool=openingPool(),family=new Map(pool.map(({family,expr})=>[JSON.stringify(expr),family]));
- assert.equal(pool.length,32);assert.equal(new Set(pool.map(z=>z.family)).size,7);
+ assert.equal(pool.length,48);assert.equal(new Set(pool.map(z=>z.family)).size,8);
  const seen=new Set(),used=new Set();let repeated=0;
  for(let seed=0;seed<200;seed++){
   let a=seed+1;const random=()=>((a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296);

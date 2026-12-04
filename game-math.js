@@ -37,12 +37,46 @@ export function div(a,b){
  return complex(quotient(plus(times(u,c),times(v,d)),den),quotient(plus(times(v,c),times(n(-1),u,d)),den));
 }
 export function pow(e,k){
- if(!isC(e))return R.pow(e,k);
- if(k===.5)return fn('sqrt',e);
- if(!Number.isSafeInteger(k))fail('複素数の分数乗は未対応です');
+ if(!isC(e)){
+  if(e.t==='n'&&e.v<0&&Number.isFinite(k)&&!Number.isInteger(k)){
+   const v=(-e.v)**k,theta=k*Math.PI;
+   if(!Number.isFinite(v))fail('数値計算の表現範囲を超えています');
+   return complex(n(v*Math.cos(theta)),n(v*Math.sin(theta)));
+  }
+  return R.pow(e,k);
+ }
+ if(!Number.isFinite(k))fail('指数を有限数として表現できません');
+ if(!Number.isSafeInteger(k)){
+  const [a,b]=pair(e);
+  if(a.t==='n'&&b.t==='n'){
+   const r=Math.hypot(a.v,b.v),theta=Math.atan2(b.v,a.v),v=r**k;
+   if(!Number.isFinite(v))fail('数値計算の表現範囲を超えています');
+   return complex(n(v*Math.cos(k*theta)),n(v*Math.sin(k*theta)));
+  }
+  // Principal power of i*b(x), on the real domain of b.
+  if(zero(a)){
+   const magnitude=power(F('abs',b),k),theta=k*Math.PI/2;
+   return complex(times(n(Math.cos(theta)),magnitude),times(n(Math.sin(theta)),F('sign',b),magnitude));
+  }
+  if(k===.5)return fn('sqrt',e);
+  // General real exponents can use exp(k Log(z)) when the branch is certified.
+  return fn('exp',linearScale(fn('log',e),k));
+ }
  if(k<0)return div(O(),pow(e,-k));
  let a=O(),b=e;while(k>0){if(k%2===1)a=mul(a,b);k=Math.floor(k/2);if(k)b=mul(b,b);}return a;
 }
+// Prove the imaginary part cannot vanish on any open real interval.
+ // This permits the half-angle principal argument away from isolated zeros.
+function isolatedZeros(e){
+ if(e.t==='n')return e.v!==0;
+ if(e.t==='x')return true;
+ if(e.t==='p')return isolatedZeros(e.b);
+ if(e.t==='m')return e.v.every(isolatedZeros);
+ if(e.t==='f'&&e.f==='exp')return true;
+ if(e.t==='f'&&['sin','cos','tan'].includes(e.f)&&e.arg.t==='x')return true;
+ return false;
+}
+function modulus(a,b){return F('sqrt',plus(power(a,2),power(b,2)));}
 function sign(e){
  if(e.t==='n')return Math.sign(e.v);
  if(e.t==='f'&&['exp','abs','sqrt'].includes(e.f))return 1;
@@ -68,6 +102,17 @@ export function fn(name,e){
    if(name==='log'){if(r===0)fail('ln(0)は未定義です');return complex(n(Math.log(r)),n(theta));}
    return complex(n(Math.sqrt(r)*Math.cos(theta/2)),n(Math.sqrt(r)*Math.sin(theta/2)));
   }
+  if(name==='abs')return modulus(a,b);
+  if(name==='logabs')return F('log',modulus(a,b));
+  if(name==='sqrt'&&zero(a))return pow(e,.5);
+  if(name==='log'&&zero(a))return complex(F('logabs',b),times(n(Math.PI/2),F('sign',b)));
+  if(['sqrt','log'].includes(name)&&isolatedZeros(b)){
+   const r=modulus(a,b);
+   // Principal branch on the complement of the negative-real branch cut.
+   // At isolated crossings, the existing game convention ignores point gaps.
+   if(name==='sqrt')return complex(F('sqrt',times(n(.5),plus(r,a))),times(F('sign',b),F('sqrt',times(n(.5),plus(r,times(n(-1),a))))));
+   return complex(F('log',r),times(n(2),F('atan',quotient(b,plus(r,a)))));
+  }
   fail('この複素数値関数の主枝計算は未対応です');
  }
  if(name==='sqrt'&&sign(e)===-1)return complex(Z(),F('sqrt',times(n(-1),e)));
@@ -77,6 +122,16 @@ export function fn(name,e){
 export function fromCard(id){
  const x=X();
  switch(id){
+  case 'C_LINEAR':return complex(x,O());
+  case 'C_QUAD':return complex(power(x,2),x);
+  case 'C_EULER':return complex(F('cos',x),F('sin',x));
+  case 'C_NEG_EULER':return complex(F('cos',x),times(n(-1),F('sin',x)));
+  case 'C_RECIP':return div(O(),complex(x,O()));
+  case 'C_DAMPED':return mul(F('exp',times(n(-1),x)),complex(F('cos',x),F('sin',x)));
+  case 'C_SIN':return complex(F('sin',x),x);
+  case 'C_EXP':return complex(F('exp',x),O());
+  case 'C_CUBIC':return complex(power(x,3),power(x,2));
+  case 'C_COS':return complex(F('cos',x),x);
   case 'X3':return power(x,3);
   case 'ABS_X':return F('abs',x);
   case 'SINH_X':return F('sinh',x);
@@ -103,6 +158,7 @@ export function compose(outer,inner){
    case 'p':return pow(substitute(e.b),e.e);
    case 'complex':return add(substitute(e.re),mul(complex(Z(),O()),substitute(e.im)));
    case 'f':{
+    if(isC(g)&&e.f==='sign')fail('非正則な実数関数への複素代入は未対応です');
     const u=simplify(substitute(e.arg));
     return fn(e.f,u);
    }

@@ -50,7 +50,12 @@ function productLatex(factors){
 export function toLatex(e){
  if(!e||typeof e!=='object')return '\\text{?}';
  switch(e.t){
-  case 'complex':return `${e.re.t==='n'&&e.re.v===0?'':toLatex(e.re)+' + '}i${round(toLatex(e.im))}`;
+  case 'complex':{
+   const re=e.re.t==='n'&&e.re.v===0?'':toLatex(e.re),im=toLatex(e.im);
+   const negative=im.startsWith('-')&&e.im.t!=='a',v=negative?im.slice(1):im;
+   const unit=v==='1'?'i':e.im.t==='a'?'i'+round(v):v+'i';
+   return re?re+(negative?' - ':' + ')+unit:(negative?'-':'')+unit;
+  }
   case 'preview':return '\\cdots'; // Display-only placeholder, never a game AST.
   case 'n':return numberLatex(e.v);
   case 'x':return 'x';
@@ -101,6 +106,16 @@ export function toLatex(e){
  }
 }
 const labels={
+ C_LINEAR:"x+i",
+ C_QUAD:"x^2+ix",
+ C_EULER:"e^{ix}",
+ C_NEG_EULER:"e^{-ix}",
+ C_RECIP:"\\frac{1}{x+i}",
+ C_DAMPED:"e^{(-1+i)x}",
+ C_SIN:"\\sin x+ix",
+ C_EXP:"e^x+i",
+ C_CUBIC:"x^3+ix^2",
+ C_COS:"\\cos x+ix",
  DIFF_PM:'D\\pm1',DIFF2_PLUS:'D^2+1',
  X3:'x^3',ABS_X:'\\left|x\\right|',SINH_X:'\\sinh x',COSH_X:'\\cosh x',
  ADD:'+',SUB:'-',SCALE:'x\\mapsto ax',RECIP:'\\frac{1}{f}',

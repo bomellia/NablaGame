@@ -1,7 +1,7 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval} from './cards.js?v=0.47';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval} from './cards.js?v=0.50';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, antiderivative,advancedOperation,compose,complex,linearScale} from './game-math.js?v=0.49';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale} from './game-math.js?v=0.50';
 const copy = obj => JSON.parse(JSON.stringify(obj));
 function shuffle(items,random=Math.random) {
   const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
@@ -18,20 +18,25 @@ export function openingPool(){
   ['rational',[fromCard('RECIP_X'),div(n(1),Q),fromCard('CAUCHY'),div(X,unitQ),div(n(1),mul(unitQ,unitQ))]],
   ['radical',[fromCard('ROOT_X'),fn('abs',X),fn('sqrt',unitQ)]],
   ['logarithmic',[fromCard('LN_X'),fn('log',unitQ)]],
-  ['inverse-trig',[fn('atan',X),fn('asin',X)]]
+  ['inverse-trig',[fn('atan',X),fn('asin',X)]],
+  ['complex',COMPLEX_FUNCTION_CARDS.map(fromCard).concat([complex(X,fn('sin',X)),complex(Q,n(1)),complex(fn('cos',X),fn('exp',X)),complex(fn('log',add(n(1),Q)),X),complex(div(X,unitQ),div(n(1),unitQ)),complex(fn('exp',scaled(-2)),fn('exp',scaled(-1)))])]
  ].flatMap(([family,expressions])=>expressions.map(expr=>({family,expr:simplify(expr)})));
 }
 export function initialBoards(random=Math.random){
  const pool=shuffle(openingPool(),random);
  const boards=[[],[]],families=[new Map(),new Map()];
  const start=random()<.5?0:1;
+ // Exactly three genuinely complex directions per match, split 1:2.
+ const extraComplex=random()<.5?0:1,desired=[1,1];desired[extraComplex]++;
  for(let round=0;round<3;round++){
   for(const owner of [start,1-start]){
    const board=boards[owner],counts=families[owner];
    // Keep three independent nonconstant directions, including independence
    // from 1 so adding a constant remains a meaningful defensive option.
    // Two members of one family are allowed; no family pairing across sides.
-   const i=pool.findIndex(({family,expr})=>(counts.get(family)||0)<2&&
+   const need=desired[owner]-(counts.get('complex')||0),slots=3-board.length;
+   const wantComplex=need===slots||need>0&&random()<need/slots;
+   const i=pool.findIndex(({family,expr})=>(family==='complex')===wantComplex&&(counts.get(family)||0)<2&&
     reduceBasis([constant(1),...board,expr]).kept.length===board.length+2);
    if(i<0)throw new Error('Opening pool cannot provide an independent basis');
    const [{family,expr}]=pool.splice(i,1);
@@ -113,7 +118,7 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39){
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50){
     const convert=id=>id==='SHIFT'?'SCALE':id;
     state.deck=state.deck.map(convert).filter(id=>CARD_MAP[id]);
     state.hands=state.hands.map(h=>h.map(convert));
@@ -132,7 +137,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;
   }
   if(state.pending?.phase==='bonus'&&!state.pending.bonusCount)state.pending.bonusCount=1;
   state.version=14;
@@ -144,7 +149,7 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   for(let i=0;i<HAND_SIZE;i++)for(let p=0;p<2;p++)hands[p].push(deck.pop());
   const boards=initialBoards(random);
   return {version:14,boards,hands,deck,rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}

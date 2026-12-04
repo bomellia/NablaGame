@@ -218,3 +218,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .beginner-guide details{border:1px solid var(--line);margin:9px 0;padding:7px 10px}.beginner-guide summary{cursor:pointer;color:#e6cda3;font-weight:600}.g-reference{display:grid;grid-template-columns:minmax(84px,30%) minmax(0,1fr);gap:0;margin:7px 0 0}.g-reference dt,.g-reference dd{padding:7px 3px;margin:0;border-top:1px solid #66543b66;font-size:12px}.g-reference dt{font-weight:600;color:#e1c494}
 @media(max-width:420px){#help-dialog .beginner-guide{padding:10px 10px 16px;font-size:13px}.g-diagram{gap:5px;padding:8px 5px}.g-seal{width:49px}.g-card{font-size:17px;min-width:39px;min-height:50px;padding:4px}.g-arrow{font-size:16px}.g-math{font-size:13px}.g-field{padding:4px}.g-section h3{font-size:16px}.g-seals{gap:5px}.g-reference{grid-template-columns:minmax(72px,30%) minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){#help-dialog .beginner-guide{scroll-behavior:auto}}
+
+/* Complex function cards share the function suit, with a distinct ink accent. */
+.card.complex-card .card-type,.card.complex-card .card-number{color:#855477}
+.card.complex-card{box-shadow:inset 0 0 0 3px #9b729a33}
