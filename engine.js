@@ -4,7 +4,7 @@ import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse,
   hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.53';
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.53';
 import {ACHIEVEMENTS,AWAKENING_CAP,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.53';
-import {routeCandidates,routeLabel} from './awakening-routes.js?v=0.53';
+import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.53';
 export {ACHIEVEMENTS,OFFERINGS,routeLabel};
 export function moveCard(s,move){
  return move?.offering!=null?(virtualCards[move.offeringOp]||CARD_MAP[move.offeringOp]):CARD_MAP[s.hands[s.turn][move?.cardIndex]];
@@ -666,7 +666,7 @@ function createStrategicEvaluator(stop){
   if(s.finished)return s.winner===actor?10000:s.winner===1-actor?-10000:0;
   const a=s.boards[actor],b=s.boards[1-actor];
   const strength=d=>[0,0,24,38,49][d]??49;
-  return strength(a.length)-strength(b.length)+18*(awakenings(s,actor).length-awakenings(s,1-actor).length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact));
+  return strength(a.length)-strength(b.length)+18*(awakenings(s,actor).length-awakenings(s,1-actor).length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact))+2*(routePotential(a,s.achievements?.[actor])-routePotential(b,s.achievements?.[1-actor]));
  };
 }
 function sameBoard(a,b){return JSON.stringify(a.boards)===JSON.stringify(b.boards);}
@@ -769,7 +769,7 @@ export function awakeningRoutes(s,actor=s.turn){
    const chain={...r.move,continue:true};if(preview(s,chain).ok)r.chain=chain;
   }
  }
- return rows;
+ return rows.sort((a,b)=>Number(b.legal)-Number(a.legal)||Number(b.matched>=0)-Number(a.matched>=0)||(a.remaining+2*a.missing.length)-(b.remaining+2*b.missing.length));
 }
 function researchMove(s){
  const a=s.turn,board=s.boards[a];
@@ -780,7 +780,7 @@ function researchMove(s){
  // Prefer a complete affordable route, then a short useful construction.
  const score=r=>100-20*(r.remaining-1)-28*r.missing.length-(s.achievements?.[1-a]?.includes(r.goal)?3:0)+((keys.indexOf(r.goal)+salt%keys.length)%keys.length)*.12;
  routes.sort((a,b)=>score(b)-score(a));
- const r=routes.find(r=>r.remaining===1||r.remaining<=4&&r.missing.length===0&&board.length>=3);
+ const r=routes.find(r=>r.remaining===1||board.length>=3&&(r.remaining<=4&&r.missing.length===0||r.remaining===2&&r.missing.length===1&&!r.sourceCard));
  return r?(r.chain||r.move):null;
 }
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){

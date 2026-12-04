@@ -21,6 +21,9 @@ export const complexOptions=[['conjugate','CONJUGATE'],['modulus','MODULUS'],['a
 export const pathOptions=[['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];
 export const researchPoints={valueZero:0,valueHalf:.5,valueOne:1,valueTwo:2,valueThree:3,valueMinusTwo:-2};
 export const ACHIEVEMENTS=Object.freeze({
+ sinclimit:{name:'SINC LIMIT',latex:'\\lim_{x\\to0}\\frac{\\sin x}{x}=1'},
+ fresnel:{name:'FRESNEL INTEGRAL',latex:'\\int_0^\\infty\\cos(t^2)dt=\\sqrt{\\frac{\\pi}{8}}'},
+ euler:{name:'EULER IDENTITY',latex:'e^{i\\pi}+1=0'},
  basel:{name:'BASEL PROBLEM',latex:'\\zeta(2)=\\frac{\\pi^2}{6}'},
  gaussian:{name:'GAUSS INTEGRAL',latex:'\\int_{-\\infty}^{\\infty}e^{-t^2}dt=\\sqrt{\\pi}'},
  dirichlet:{name:'DIRICHLET INTEGRAL',latex:'\\int_0^\\infty\\frac{\\sin t}{t}dt=\\frac{\\pi}{2}'},

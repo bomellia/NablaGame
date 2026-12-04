@@ -15,6 +15,9 @@ export function achievementFor(card,before,move,after){
   move={...move,interval:move.integral};
  }
  if(card==='LIMIT')card=move.limitType;
+ if(card==='LIM_ZERO'&&(move.side??'two')==='two'&&eq(before,div(fn('sin',X),X))&&exact(after,1))return 'sinclimit';
+ if(card==='INT_HALF'&&(move.interval??'zeroPlus')==='zeroPlus'&&eq(before,fn('cos',pow(X,2)))&&exact(after,Math.sqrt(Math.PI/8)))return 'fresnel';
+ if(card==='EVAL'&&move.point===Math.PI&&eq(before,complex(fn('cos',X),fn('sin',X)))&&exact(after,-1))return 'euler';
  if(card==='SIGMA'){
   if(move.sigma==='sum'&&eq(before,pow(X,-2))&&exact(after,Math.PI**2/6))return 'basel';
   if(move.sigma==='alternating'&&eq(before,pow(X,-1))&&exact(after,Math.LN2))return 'alternating';

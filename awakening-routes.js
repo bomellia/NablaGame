@@ -37,9 +37,28 @@ export const AWAKENING_ROUTES=[
  route('betahalf',betaShift,betaPower,integ(betaKernel,B,'weightedUnit'),ev(B,n(Math.PI),.5)),
  route('trivialzero',q,sigma(Q,Zm2,'weighted'),ev(Zm2,n(0),0)),
  route('trivialzero',sigma(n(1),Z,'weighted'),ev(Z,n(0),-2)),
- route('cauchy',power(cLinear,cRecip,-1),integ(cRecip,complex(n(0),n(2*Math.PI)),'circleTwo'))
+ route('cauchy',power(cLinear,cRecip,-1),integ(cRecip,complex(n(0),n(2*Math.PI)),'circleTwo')),
+ route('sinclimit',edge('DIV',sin,sinc,{},'X'),edge('LIMIT',sinc,n(1),{limitType:'LIM_ZERO',side:'two'})),
+ route('sinclimit',recip,edge('MUL',R,sinc,{},'SIN'),edge('LIMIT',sinc,n(1),{limitType:'LIM_ZERO',side:'two'})),
+ route('fresnel',q,edge('COMPOSE',Q,fn('cos',Q),{direction:'cardOverBasis'},'COS'),integ(fn('cos',Q),n(Math.sqrt(Math.PI/8)),'zeroPlus')),
+ route('euler',affine(fromCard('EXP'),fromCard('C_EULER'),'i',0),ev(fromCard('C_EULER'),n(-1),Math.PI))
 ];
-export const routeEqual=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
+const routeKey=e=>JSON.stringify(simplify(e));
+export const routeEqual=(a,b)=>routeKey(a)===routeKey(b);
+// Public-board-only potential for the normal COM evaluator; not a free achievement.
+const potential=new Map(),cardKeys=new Map();
+for(const r of AWAKENING_ROUTES)r.steps.forEach((step,j)=>{
+ const key=routeKey(step.from),goals=potential.get(key)||new Map(),distance=r.steps.length-j;
+ goals.set(r.goal,Math.min(distance,goals.get(r.goal)??Infinity));potential.set(key,goals);
+});
+export function routePotential(board,achieved=[]){
+ const scores=new Map(),done=new Set(achieved);
+ for(const e of board)for(const [id,d] of potential.get(routeKey(e))||[]){
+  if(!done.has(id))scores.set(id,Math.max(scores.get(id)||0,1/d));
+ }
+ return [...scores.values()].sort((a,b)=>b-a).slice(0,2).reduce((a,b)=>a+b,0);
+}
+const cardKey=id=>{if(!cardKeys.has(id))cardKeys.set(id,routeKey(fromCard(id)));return cardKeys.get(id);};
 export function routeLabel(step){
  const {id,opts:o}=step;
  if(id==='POWER')return 'POWER '+o.power;
@@ -47,9 +66,9 @@ export function routeLabel(step){
  if(id==='CONST_MUL')return '× '+o.a;
  if(id==='SIGMA')return SIGMA_MODES.find(v=>v[0]===o.sigma)?.[1]||'Σ';
  if(id==='INTEGRAL')return '∫ '+(INTEGRAL_MODES.find(v=>v[0]===o.integral)?.[1]||'')+(o.integral==='indef'?' · C='+o.C:'');
- if(id==='LIMIT')return 'lim '+o.limitType;
+ if(id==='LIMIT')return 'lim '+({LIM_ZERO:'x → 0',LIM_PLUS:'x → +∞',LIM_MINUS:'x → −∞',LIMSUP:'sup',LIMINF:'inf'})[o.limitType];
  if(id==='CONST_ADD')return '+ '+o.C;
- if(id==='EVAL')return 'x = '+(o.point===.5?'1/2':o.point);
+ if(id==='EVAL')return 'x = '+(o.point===.5?'1/2':o.point===Math.PI?'π':o.point);
  return (CARD_MAP[id]?.label||id)+(step.material?' · '+CARD_MAP[step.material].label:'');
 }
 function requirements(steps,board,hand){
@@ -62,15 +81,15 @@ function requirements(steps,board,hand){
  return missing;
 }
 export function routeCandidates(s,actor=s.turn){
- const board=s.boards[actor],hand=s.hands[actor],done=new Set(s.achievements?.[actor]||[]),rows=[];
+ const board=s.boards[actor],hand=s.hands[actor],done=new Set(s.achievements?.[actor]||[]),rows=[],keys=board.map(routeKey),pending=actor===s.turn?s.pending:null;
  AWAKENING_ROUTES.forEach((r,pathIndex)=>{
   let matched=-1,target=-1,sourceCard=null;
   for(let j=0;j<r.steps.length;j++){
-   const t=board.findIndex((e,i)=>(s.pending?.phase!=='chain'||s.pending.owner===actor&&s.pending.target===i)&&routeEqual(e,r.steps[j].from));if(t>=0){matched=j;target=t;}
+   const k=routeKey(r.steps[j].from),t=keys.findIndex((e,i)=>(pending?.phase!=='chain'||pending.owner===actor&&pending.target===i)&&e===k);if(t>=0){matched=j;target=t;}
   }
-  if(matched<0&&!s.pending&&board.length<4){
+  if(matched<0&&!pending&&board.length<4){
    for(let j=0;j<r.steps.length;j++){
-    const card=hand.find(id=>FUNCTION_CARDS.includes(id)&&routeEqual(fromCard(id),r.steps[j].from));
+    const k=routeKey(r.steps[j].from),card=hand.find(id=>FUNCTION_CARDS.includes(id)&&cardKey(id)===k);
     if(card){matched=j;sourceCard=card;}
    }
   }
@@ -80,7 +99,7 @@ export function routeCandidates(s,actor=s.turn){
    if(sourceCard)move={cardIndex:hand.indexOf(sourceCard),owner:actor,target:null};
    else{
     const cardIndex=hand.indexOf(first.id);
-    if(cardIndex>=0&&(!s.pending||s.pending.phase!=='chain'||s.pending.owner===actor&&s.pending.target===target)){
+    if(cardIndex>=0&&(!pending||pending.phase!=='chain'||pending.owner===actor&&pending.target===target)){
      move={cardIndex,owner:actor,target,...first.opts};
      if(first.material){
       const t=board.findIndex((e,i)=>i!==target&&routeEqual(e,fromCard(first.material)));
