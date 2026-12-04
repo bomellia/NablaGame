@@ -50,7 +50,7 @@ test('complex functions have concrete cards, labels and independent directions',
  }
  for(const extended of [true,false]){
   const deck=makeDeck(extended),func=deck.filter(id=>FUNCTION_CARDS.includes(id)),c=func.filter(id=>COMPLEX_FUNCTION_CARDS.includes(id));
-  assert.equal(deck.length,extended?129:109);assert.equal(deck.filter(id=>LIMIT_CARDS.includes(id)).length,10);
+  assert.equal(deck.length,extended?135:109);assert.equal(deck.filter(id=>LIMIT_CARDS.includes(id)).length,10);
   assert.ok(Math.abs(c.length-(func.length-c.length))<=1);
  }
 });

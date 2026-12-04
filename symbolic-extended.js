@@ -19,7 +19,9 @@ function ellipticInfo(name){
  return Number.isFinite(m)?{kind:match[1],trig:match[2].toLowerCase(),m}:null;
 }
 export {ellipticInfo};
+import {exactSpecial,specialNames} from './special-values.js?v=0.51';
 export function fn(name,arg){
+ if(arg?.t==='n'&&specialNames.includes(name)){const v=exactSpecial(name,arg.v);if(v!==undefined)return n(v);throw new base.Unsupported('No certified special value at this point.');}
  if(name==='exp'&&arg?.t==='f'&&arg.f==='log')return arg.arg;
  if(name==='exp'&&arg?.t==='f'&&arg.f==='logabs')return base.fn('abs',arg.arg);
  if(name==='exp'&&arg?.t==='m'&&arg.v.length===2&&arg.v[0].t==='n'&&arg.v[1].t==='f'&&['log','logabs'].includes(arg.v[1].f)){
@@ -136,6 +138,12 @@ export const formalLimit=(arg,point='plus',side='two',kind='lim')=>({t:'L',arg,p
 function independent(e){return !!e&&(['I','D','L'].includes(e.t)||e.arg&&independent(e.arg)||e.b&&independent(e.b)||Array.isArray(e.v)&&e.v.some(independent)||e.t==='f'&&['Li','Ei','Si','Ci','erf','erfi','FresnelS','FresnelC','Shi','Chi','abs','sign','tan','cot','sec','csc','atan','tanh','sinh','cosh'].includes(e.f));}
 function derivativeFn(e){
  const a=e.arg, da=derivative(a), df=v=>mul(v,da);
+ if(/^((Zeta|Eta|DirichletBeta|Digamma)D[1-9][0-9]*)$/.test(e.f)){const m=/^(.*)D(\d+)$/.exec(e.f);return df(f(m[1]+'D'+(Number(m[2])+1),a));}
+ if(['Zeta','Eta','DirichletBeta','Digamma'].includes(e.f))return df(f(e.f+'D1',a));
+ if(e.f==='Gamma')return df(mul(e,f('Digamma',a)));
+ if(e.f==='BetaHalf')return df(mul(e,add(f('Digamma',a),neg(f('Digamma',add(a,n(.5)))))));
+ if(e.f==='PolyLog2')return df(div(neg(f('log',add(n(1),neg(a)))),a));
+ if(e.f==='PolyLog3')return df(div(f('PolyLog2',a),a));
  const elliptic=ellipticInfo(e.f);
  if(elliptic){
   const radicand=add(n(1-elliptic.m/2),mul(n(elliptic.m/2),f(elliptic.trig,a)));
@@ -670,6 +678,17 @@ function affineTrigEllipticPrimitive(e){
  return mul(n(2*a**p/lin.a),f(name,trig.arg));
 }
 function integralInner(e){
+ // Recognize the standard polylogarithm primitive on its real branch.
+ if(e.t==='m'){
+  const key=base.sig(e),xx=X();
+  if(key===base.sig(simplify(div(neg(f('log',add(n(1),neg(xx)))),xx))))return f('PolyLog2',xx);
+  if(key===base.sig(simplify(div(f('PolyLog2',xx),xx))))return f('PolyLog3',xx);
+ }
+ if(e.t==='f'&&/^((Zeta|Eta|DirichletBeta|Digamma)D[1-9][0-9]*)$/.test(e.f)){
+  const a=linearArgument(e.arg),m=/^(.*)D(\d+)$/.exec(e.f);
+  if(a)return mul(n(1/a.a),f(Number(m[2])===1?m[1]:m[1]+'D'+(Number(m[2])-1),e.arg));
+ }
+
  if(e.t==='f'&&['sign','abs'].includes(e.f)){
   const a=linearArgument(e.arg);
   if(a)return e.f==='sign'?mul(n(1/a.a),f('abs',e.arg)):
@@ -888,6 +907,16 @@ function trigOuter(name,arg,point,side,depth){
 }
 function specialLimit(e,point,side,depth){
  const name=e.f;
+ if(specialNames.includes(name)){
+  const l=limitRec(e.arg,point,side,depth+1);
+  if(isFinite(l)){const v=exactSpecial(name,l.v);if(v!==undefined)return finite(v);}
+  if(isInf(l)&&l.sign>0){
+   if(['Zeta','Eta','DirichletBeta'].includes(name))return finite(1);
+   if(name==='Gamma'||name==='Digamma')return P;
+   if(name==='BetaHalf')return finite(0);
+  }
+  return unknown;
+ }
  if(name==='sign'){
   const l=limitRec(e.arg,point,side,depth+1);
   if(isInf(l))return finite(l.sign);

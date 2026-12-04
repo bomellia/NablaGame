@@ -7,6 +7,7 @@ const braced = latex => `{${latex}}`;
 const round = latex => `\\left(${latex}\\right)`;
 const safeOrder = value => Number.isInteger(value)&&value>0&&value<64?value:1;
 const fnNames={
+ Zeta:'\\zeta',Eta:'\\eta',DirichletBeta:'\\beta',Gamma:'\\Gamma',Digamma:'\\psi',PolyLog2:'\\operatorname{Li}_2',PolyLog3:'\\operatorname{Li}_3',
   sin:'\\sin',cos:'\\cos',tan:'\\tan',cot:'\\cot',sec:'\\sec',csc:'\\csc',
   sinh:'\\sinh',cosh:'\\cosh',tanh:'\\tanh',exp:'\\exp',
   log:'\\ln',asin:'\\arcsin',acos:'\\arccos',atan:'\\arctan',asinh:'\\operatorname{arsinh}',acosh:'\\operatorname{arcosh}',atanh:'\\operatorname{artanh}',
@@ -83,6 +84,9 @@ export function toLatex(e){
    if(e.f==='sqrt')return `\\sqrt{${a}}`;
    if(e.f==='abs')return `\\left|${a}\\right|`;
    if(e.f==='logabs')return `\\ln\\left|${a}\\right|`;
+   if(e.f==='BetaHalf')return 'B\\left('+a+',\\frac12\\right)';
+   const special=/^(Zeta|Eta|DirichletBeta|Digamma)D(\d+)$/.exec(e.f);
+   if(special)return fnNames[special[1]]+'^{('+special[2]+')}'+round(a);
    const command=fnNames[e.f]||`\\operatorname{${ascii(e.f)}}`;
    return `${command}${round(a)}`;
   }
@@ -106,6 +110,7 @@ export function toLatex(e){
  }
 }
 const labels={
+ COMPLEX_OP:'\\mathbb C',PATH_INT:'\\int_C',RESEARCH:'\\mathcal R',AW_INTEGRATE:'\\int^n',AW_RE:'\\operatorname{Re}',AW_IM:'\\operatorname{Im}',
  C_LINEAR:"x+i",
  C_QUAD:"x^2+ix",
  C_EULER:"e^{ix}",

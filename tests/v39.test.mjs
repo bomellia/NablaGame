@@ -35,5 +35,5 @@ test('four new cards added without changing old hands or boards',()=>{
   const deck=makeDeck(extended).filter(id=>!['DIFF_PM','DIFF2_PLUS'].includes(id));s.hands=[deck.splice(0,8),deck.splice(0,8)];s.deck=deck;
   const a=normalizeGame(s);assert.deepEqual(a.hands,s.hands);assert.deepEqual(a.boards,s.boards);assert.deepEqual(inv(a),makeDeck(extended).sort());assert.deepEqual(normalizeGame(a),a);
  }
- assert.equal(CARD_MAP.DIFF_PM.count,2);assert.equal(CARD_MAP.DIFF2_PLUS.count,2);assert.equal(makeDeck().length,129);assert.equal(makeDeck(false).length,109);
+ assert.equal(CARD_MAP.DIFF_PM.count,2);assert.equal(CARD_MAP.DIFF2_PLUS.count,2);assert.equal(makeDeck().length,135);assert.equal(makeDeck(false).length,109);
 });

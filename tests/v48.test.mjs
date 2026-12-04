@@ -6,10 +6,10 @@ import {x,constant as n,fn,pow} from '../game-math.js';
 const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const css=readFileSync(new URL('../style.css',import.meta.url),'utf8');
 const guide=html.match(/<dialog id="help-dialog"[\s\S]*?<\/dialog>/)[0];
-test('beginner guide contains eight navigable sections and inline vector diagrams',()=>{
+test('beginner guide contains nine navigable sections and inline vector diagrams',()=>{
  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
  assert.equal(ids.length,new Set(ids).size);
- assert.equal((guide.match(/<section class="g-section"/g)||[]).length,8);
+ assert.equal((guide.match(/<section class="g-section"/g)||[]).length,9);
  assert.ok([...guide.matchAll(/href="#([^"]+)"/g)].every(m=>ids.includes(m[1])));
  assert.match(guide,/<svg\b/);assert.doesNotMatch(guide,/<img\b|<canvas\b/);
  assert.match(guide,/id="close-help"/);assert.match(css,/#help-dialog \.beginner-guide/);

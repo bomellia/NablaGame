@@ -1,6 +1,6 @@
 // Pure presentation: the seal is a deterministic drawing of the AST, not a game statistic.
 import {displayNumber} from './number-format.js?v=0.15';
-import {graphMotif} from './seal-graph.js?v=0.32';
+import {graphMotif} from './seal-graph.js?v=0.51';
 // Visual substitution, not historical transliteration. Keep Latin letters
 // when no rune has a recognizable shape; never conflate different letters.
 const glyphs=Object.freeze({"A":"A","B":"ᛒ","C":"C","D":"D","E":"E","F":"ᚠ","G":"G","H":"ᚺ","I":"ᛁ","J":"J","K":"K","L":"L","M":"ᛗ","N":"N","O":"ᛜ","P":"ᚹ","Q":"Q","R":"ᚱ","S":"ᛋ","T":"T","U":"U","V":"V","W":"W","X":"ᚷ","Y":"ᛉ","Z":"Z"});

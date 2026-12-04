@@ -1,7 +1,14 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval} from './cards.js?v=0.50';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval} from './cards.js?v=0.51';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale} from './game-math.js?v=0.50';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral} from './game-math.js?v=0.51';
+import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.51';
+import {ACHIEVEMENTS,AWAKENING_CAP,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.51';
+export {ACHIEVEMENTS,OFFERINGS};
+export function moveCard(s,move){
+ return move?.offering!=null?(virtualCards[move.offeringOp]||CARD_MAP[move.offeringOp]):CARD_MAP[s.hands[s.turn][move?.cardIndex]];
+}
+const awakenings=(s,p)=>s.awakened?.[p]||[];
 const copy = obj => JSON.parse(JSON.stringify(obj));
 function shuffle(items,random=Math.random) {
   const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
@@ -70,6 +77,8 @@ function hasLegacyLimit(e){
 /** Restore saved games made by older, less aggressive formula simplifiers. */
 export function normalizeGame(game){
   const state=copy(game);
+  state.awakened=[0,1].map(p=>[...new Set((game.awakened?.[p]||[]).filter(id=>Object.hasOwn(ACHIEVEMENTS,id)))].slice(0,AWAKENING_CAP));
+  state.achievements=[0,1].map(p=>[...new Set([...(game.achievements?.[p]||[]),...state.awakened[p]].filter(id=>Object.hasOwn(ACHIEVEMENTS,id)))]);
   let removed=0;
   state.boards=state.boards.map(board=>{
     const accepted=[];
@@ -118,7 +127,7 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50){
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51){
     const convert=id=>id==='SHIFT'?'SCALE':id;
     state.deck=state.deck.map(convert).filter(id=>CARD_MAP[id]);
     state.hands=state.hands.map(h=>h.map(convert));
@@ -137,7 +146,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;
   }
   if(state.pending?.phase==='bonus'&&!state.pending.bonusCount)state.pending.bonusCount=1;
   state.version=14;
@@ -148,16 +157,17 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   const hands=[[],[]];
   for(let i=0;i<HAND_SIZE;i++)for(let p=0;p<2;p++)hands[p].push(deck.pop());
   const boards=initialBoards(random);
-  return {version:14,boards,hands,deck,rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,extended,difficulty,
+  return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
 export function validate(s,move) {
   if(s.finished)throw new Unsupported('対戦は終了しています');
   const actor=s.turn;
-  if(move.cardIndex<0||move.cardIndex>=s.hands[actor].length)throw new Unsupported('カードが選択されていません');
-  const cardId=s.hands[actor][move.cardIndex], card=CARD_MAP[cardId];
+  if(!Number.isInteger(move.cardIndex)||move.cardIndex<0||move.cardIndex>=s.hands[actor].length)throw new Unsupported('カードが選択されていません');
+  const card=moveCard(s,move),cardId=card?.id;
+  if(move.offering!=null&&(!OFFERINGS.includes(move.offeringOp)||!awakenings(s,actor).includes(move.offering)))throw new Unsupported('Select an owned awakened seal.');
   if(!card)throw new Unsupported('カードが不正です');
   if(s.pending){
     if(card.kind==='function')throw new Unsupported('連続演算・追加行動では基底を追加できません');
@@ -173,6 +183,10 @@ export function validate(s,move) {
   if(card.kind==='function'&&s.boards[move.owner].length>=MAX_DIMENSION)throw new Unsupported('次元上限は4です');
   if(card.kind==='boardBinary'&&move.owner===actor)throw new Unsupported('四則演算は相手の場にのみ使用できます');
   if(card.kind==='boardBinary'&&(!Number.isInteger(move.otherTarget)||move.otherTarget===move.target||move.otherTarget<0||move.otherTarget>=s.boards[move.owner].length))throw new Unsupported('同じ場の異なる2基底を選んでください');
+  if(card.kind==='complexOp'&&!complexOptions.some(([id])=>id===move.complexOp))throw new Unsupported('Select a complex operation.');
+  if(card.kind==='pathIntegral'&&!pathOptions.some(([id])=>id===move.path))throw new Unsupported('Select an integration path.');
+  if(card.kind==='research'&&!researchOptions.some(([id])=>id===move.research))throw new Unsupported('Select a research operation.');
+  if(card.kind==='repeatIntegral'&&![2,3,4].includes(move.n))throw new Unsupported('Select 2, 3 or 4 integrations.');
   if(card.kind==='interval'&&!integralInterval(cardId,move.interval))throw new Unsupported('積分区間を指定してください');
   if(card.kind==='diffSign'&&![1,-1].includes(move.diffSign))throw new Unsupported('D±1 の符号を選んでください');
   if(card.kind==='scale'&&!SCALES.includes(move.a))throw new Unsupported('倍率aを選んでください');
@@ -190,6 +204,12 @@ export function validate(s,move) {
 }
 function opSingle(id,basis,move,partner) {
   switch(id){
+    case 'COMPLEX_OP':return complexOperation(basis,move.complexOp);
+    case 'PATH_INT':return pathIntegral(basis,move.path);
+    case 'RESEARCH':return researchTransform(basis,move.research);
+    case 'AW_RE':return basis.t==='complex'?basis.re:basis;
+    case 'AW_IM':return basis.t==='complex'?basis.im:constant(0);
+    case 'AW_INTEGRATE':{let e=basis;for(let i=0;i<move.n;i++)e=safeIntegral(e,0);return e;}
     case 'DIFF':return safeDerivative(basis);
     case 'DIFF_PM':return simplify(add(safeDerivative(basis),linearScale(basis,move.diffSign)));
     case 'DIFF2_PLUS':return simplify(add(safeDerivative(safeDerivative(basis)),basis));
@@ -291,7 +311,8 @@ export function applyMove(s,move,trace=null) {
   }
   const card=validate(s,move), actor=s.turn, id=card.id;
   const ns=copy(s), own=ns.boards[move.owner];
-  const used=[move.cardIndex]; let info='';
+  const used=[move.cardIndex]; let info='',earned=null;
+  ns.awakened??=[[],[]];ns.achievements??=[[],[]];
   if(card.kind==='function') {
     own.push(simplify(fromCard(id)));
     if(trace)trace.result=[own.at(-1)];
@@ -307,8 +328,14 @@ export function applyMove(s,move,trace=null) {
     const partner=card.kind==='binary'?fromCard(s.hands[actor][move.partnerIndex]):card.kind==='boardBinary'?own[move.otherTarget]:null;
     let after=simplify(opSingle(id,own[move.target],move,partner));
     if(!after)throw new Unsupported('演算結果を確定できません');
-    own[move.target]=after;
-    if(trace)trace.result=[after];
+    if(move.owner===actor&&move.offering==null&&ns.awakened[actor].length<AWAKENING_CAP){
+     const achievement=achievementFor(id,own[move.target],move,after);
+     if(achievement&&!ns.achievements[actor].includes(achievement)){
+      earned=achievement;ns.awakened[actor].push(achievement);ns.achievements[actor].push(achievement);
+     }
+    }
+    own[move.target]=earned?constant(0):after;
+    if(trace){trace.result=[after];if(earned)trace.awakening=earned;}
     info=`${before} → ${logText(after)}`;
     if(card.kind==='binary')used.push(move.partnerIndex);
   }
@@ -329,16 +356,18 @@ export function applyMove(s,move,trace=null) {
   const actorName=actor===0?'あなた':'COM';
   ns.log.unshift(`${actorName}：${targetName}の場に ${card.kind==='interval'?'∫ '+integralInterval(id,move.interval).label:card.kind==='diffSign'?(move.diffSign===1?'D+1':'D−1'):card.label} ／ ${info}${erased?`（基底${erased}個消滅）`:''}`);
   ns.log=ns.log.slice(0,16);
+  if(move.offering!=null){ns.awakened[actor]=ns.awakened[actor].filter(id=>id!==move.offering);if(trace)trace.offering=move.offering;}
+  if(earned)ns.log.unshift(`${actorName}：AWAKENING — ${ACHIEVEMENTS[earned].name}`);
   const spent=consume(ns,actor,used);
   finish(ns);
   const enemyErased=move.owner===1-actor&&ns.boards[move.owner].length<s.boards[move.owner].length;
   if(move.continue){
-    if(ns.finished||erased||!ns.hands[actor].some(id=>CARD_MAP[id]&&!['function','global'].includes(CARD_MAP[id].kind)))
+    if(ns.finished||erased||!(ns.hands[actor].some(id=>CARD_MAP[id]&&!['function','global'].includes(CARD_MAP[id].kind))||ns.awakened[actor].length&&ns.hands[actor].length))
       throw new Unsupported('この操作からは連続演算できません');
     ns.pending={phase:'chain',owner:move.owner,target:move.target,spent:[...(s.pending?.spent||[]),...spent],chainCount:(s.pending?.chainCount||0)+1};
     return ns;
   }
-  if(!ns.finished&&enemyErased&&ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')){
+  if(!ns.finished&&enemyErased&&(ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')||ns.awakened[actor].length&&ns.hands[actor].length)){
     ns.pending={phase:'bonus',bonusCount:(s.pending?.bonusCount||0)+1,spent:[...(s.pending?.spent||[]),...spent]};
     return ns;
   }
@@ -356,6 +385,16 @@ export function preview(s,move) {
 export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=false,shouldStop=null,uniqueCards=false}={}) {
   if(s.finished)return [];
   const moves=[],seenCards=new Set();
+  if(awakenings(s,s.turn).length&&s.hands[s.turn].length){
+   // The effect is independent of the physical material; COM keeps useful cards.
+   const materials=s.hands[s.turn].map((id,i)=>({id,i})).sort((a,b)=>Number(LIMIT_CARDS.includes(a.id))-Number(LIMIT_CARDS.includes(b.id))||Number(a.id!=='ZERO')-Number(b.id!=='ZERO'));
+   const cardIndex=materials[0].i,offering=awakenings(s,s.turn)[0];
+   offeringSearch:for(const owner of [1-s.turn,s.turn])for(let target=0;target<s.boards[owner].length;target++)for(const offeringOp of OFFERINGS){
+    if(s.pending?.phase==='chain'&&(owner!==s.pending.owner||target!==s.pending.target))continue;
+    const opts=offeringOp==='LIM_ZERO'?['two','plus','minus'].map(side=>({side})):offeringOp==='AW_INTEGRATE'?[2,3,4].map(n=>({n})):[{}];
+    for(const opt of opts){if(shouldStop?.())return moves;const move={cardIndex,owner,target,offering,offeringOp,...opt},r=preview(s,move);if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;if(moves.length>=Math.max(8,Math.min(32,Math.floor(limit/2))))break offeringSearch;}
+   }
+  }
   for(let i=0;i<s.hands[s.turn].length;i++) {
     if(shouldStop?.())return moves;
     if(uniqueCards){const id=s.hands[s.turn][i];if(seenCards.has(id))continue;seenCards.add(id);}
@@ -374,6 +413,9 @@ export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=fals
             for(const direction of (card.id==='COMPOSE'?['basisOverCard','cardOverBasis']:['basisOverCard']))choices.push({partnerIndex:j,direction});
         }
         if(card.kind==='boardBinary')choices=s.boards[owner].map((_,otherTarget)=>({otherTarget})).filter(z=>z.otherTarget!==target);
+        if(card.kind==='complexOp')choices=complexOptions.map(([complexOp])=>({complexOp}));
+        if(card.kind==='pathIntegral')choices=pathOptions.map(([path])=>({path}));
+        if(card.kind==='research')choices=researchOptions.map(([research])=>({research}));
         if(card.kind==='scale')choices=SCALES.map(a=>({a}));
         if(card.kind==='diffSign')choices=[-1,1].map(diffSign=>({diffSign}));
         if(card.kind==='interval')choices=integralIntervals(card.id).map(z=>({interval:z.id}));
@@ -445,7 +487,7 @@ function scoreMove(state,move,after,difficulty,threat) {
   const defense=state.boards[a].length===1?23:state.boards[a].length===2?16:12;
   const risk=threat?boardRisk(after.boards[enemy],threat)-boardRisk(after.boards[a],threat):0;
   const bonus=after.turn===a&&after.pending?.phase==='bonus'?2.2:0;
-  const raw=otherDelta*14+ownDelta*defense+0.9*(ownValue-oppValue)+risk*2.1+bonus-used*.45-(unchanged?5:0);
+  const raw=otherDelta*14+ownDelta*defense+18*(awakenings(after,a).length-awakenings(state,a).length)+0.9*(ownValue-oppValue)+risk*2.1+bonus-used*.45-(unchanged?5:0);
   if(difficulty==='easy') return raw*.3+Math.random()*15;
   if(difficulty==='hard') return raw+Math.random()*1.3;
   return raw+Math.random()*5;
@@ -520,13 +562,13 @@ const STRATEGY={
  hard:{depth:6,width:6,plans:3,samples:3,horizon:5,budget:2800,ms:4200,noise:0.12}
 };
 function seeded(seed){let a=seed>>>0;return ()=>((a=(Math.imul(a,1664525)+1013904223)>>>0)/4294967296);}
-function publicSeed(s){let h=2166136261;const data=JSON.stringify([s.boards,s.hands[s.turn],s.turn,s.turns,s.pending,s.extended]);for(let i=0;i<data.length;i++)h=Math.imul(h^data.charCodeAt(i),16777619);return h>>>0;}
+function publicSeed(s){let h=2166136261;const data=JSON.stringify([s.boards,s.awakened,s.achievements,s.hands[s.turn],s.turn,s.turns,s.pending,s.extended]);for(let i=0;i<data.length;i++)h=Math.imul(h^data.charCodeAt(i),16777619);return h>>>0;}
 function hypothetical(s,seed){
  const random=seeded(seed),actor=s.turn,hand=[...s.hands[actor]],spent=[...(s.pending?.spent||[])];
  const unseen=makeDeck(s.extended!==false);
  for(const id of [...hand,...spent]){const i=unseen.indexOf(id);if(i>=0)unseen.splice(i,1);}
  const deck=shuffle(unseen,random),hands=[[],[]];hands[actor]=hand;hands[1-actor]=deck.splice(0,HAND_SIZE);
- return {...copy({boards:s.boards,turn:actor,turns:s.turns,pending:s.pending,finished:s.finished,winner:s.winner,extended:s.extended,difficulty:s.difficulty}),hands,deck,rng:Math.floor(random()*4294967296),log:[]};
+ return {...copy({boards:s.boards,awakened:s.awakened||[[],[]],achievements:s.achievements||[[],[]],turn:actor,turns:s.turns,pending:s.pending,finished:s.finished,winner:s.winner,extended:s.extended,difficulty:s.difficulty}),hands,deck,rng:Math.floor(random()*4294967296),log:[]};
 }
 const bare=m=>{const {nextState,scoreDelta,...move}=m;return move;};
 function handQuality(hand){
@@ -562,11 +604,11 @@ function createStrategicEvaluator(stop){
   if(s.finished)return s.winner===actor?10000:s.winner===1-actor?-10000:0;
   const a=s.boards[actor],b=s.boards[1-actor];
   const strength=d=>[0,0,24,38,49][d]??49;
-  return strength(a.length)-strength(b.length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact));
+  return strength(a.length)-strength(b.length)+18*(awakenings(s,actor).length-awakenings(s,1-actor).length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact));
  };
 }
 function sameBoard(a,b){return JSON.stringify(a.boards)===JSON.stringify(b.boards);}
-function planKey(s){return JSON.stringify([s.boards,s.hands[s.turn],s.pending?.phase,s.pending?.owner,s.pending?.target]);}
+function planKey(s){return JSON.stringify([s.boards,s.awakened,s.achievements,s.hands[s.turn],s.pending?.phase,s.pending?.owner,s.pending?.target]);}
 function planTurn(root,ctx,{width=3,depth=4,plans=4,rootSearch=false,allowSwap=true,quick=false,onBest=null}={}){
  const actor=root.turn,initialHand=root.hands[actor],terminal=[],seen=new Set();
  const initial={state:root,path:[],cost:0,remaining:initialHand};
@@ -704,5 +746,5 @@ export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
  return best;
 }
 
-export function getCard(id){return CARD_MAP[id];}
+export function getCard(id){return CARD_MAP[id]||virtualCards[id];}
 export {display};

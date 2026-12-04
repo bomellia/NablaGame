@@ -55,6 +55,9 @@ export const CARDS = [
   {id:'SUB',label:'−',kind:'boardBinary',count:2,expansion:true,strategy:true,description:'相手の場の2基底を選び、最初の基底を f−g に置換'},
   {id:'SCALE',label:'x↦ax',kind:'scale',count:2,expansion:true,strategy:true,description:'f(x)をf(ax)へ変換（a=1/2, 2, i）'},
   {id:'RECIP',label:'1/f',kind:'single',count:2,expansion:true,strategy:true,description:'指定した基底の逆数（逆関数ではない）'},
+  {id:'COMPLEX_OP',label:'ℂ',kind:'complexOp',count:2,expansion:true,description:'複素共役・絶対値・偏角・D±i'},
+  {id:'PATH_INT',label:'∫C',kind:'pathIntegral',count:2,expansion:true,description:'認証可能な線積分・周回積分'},
+  {id:'RESEARCH',label:'ℛ',kind:'research',count:2,expansion:true,description:'級数・メリン変換・ベータ積分・特殊値の厳密評価'},
   // Prototype expansion cards (opt-in deck option)
   {id:'PLUS_C',label:'+C',kind:'constant',count:5,expansion:true,description:'指定した基底に定数Cを加える（独自カード）'},
   {id:'REFLECT',label:'x↦−x',kind:'single',count:3,expansion:true,description:'f(x)をf(−x)へ変換する（独自カード）'}

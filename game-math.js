@@ -1,7 +1,8 @@
+import {researchPoints,exactSpecial,specialNames} from './special-values.js?v=0.51';
 /* Game-level complex arithmetic and certified transform rules.
    Real symbolic core is intentionally retained; unsupported complex branches
    and transform/integral forms are refused rather than guessed. */
-import * as R from './symbolic-extended.js?v=0.49';
+import * as R from './symbolic-extended.js?v=0.51';
 import {asymptoticLimit,periodicRange,trigExtrema,trigSumPoleSigns,trigLocalLimit,hasRealTail} from './asymptotic.js?v=0.46';
 export * from './symbolic-extended.js?v=0.49';
 const n=R.constant,X=R.x,Z=()=>n(0),O=()=>n(1);
@@ -565,4 +566,91 @@ export function advancedOperation(id,e,interval){
   case 'INV_FOURIER':return mul(n(1/(2*Math.PI)),substituteNegX(fourier(e)));
   default:fail('未対応の演算カード');
  }
+}
+
+// Restricted, proven transform identities. The output variable is x.
+// Dirichlet/alternating/odd series of a monomial are continued by their
+// named special function, not by sampling a divergent numerical sum.
+export function researchTransform(e,mode){
+ e=simplify(e);
+ const x=X();
+ if(Object.hasOwn(researchPoints,mode)){
+  if(e.t!=='f'||!specialNames.includes(e.f))fail('Evaluation requires a supported special function.');
+  const a=compose(e.arg,n(researchPoints[mode]));
+  const v=a.t==='n'?exactSpecial(e.f,a.v):undefined;
+  if(v===undefined)fail('No certified special value at this point.');
+  return n(v);
+ }
+ if(isC(e))fail('This transform requires a supported real kernel.');
+ if(['dirichlet','alternating','odd'].includes(mode)){
+  const [c,b]=scalar(e),p=degree(b);
+  if(p===null||!Number.isInteger(p)||Math.abs(p)>8)fail('Series requires a monomial kernel.');
+  return mul(n(c),fn(({dirichlet:'Zeta',alternating:'Eta',odd:'DirichletBeta'})[mode],add(x,n(-p))));
+ }
+ if(mode==='mellin'){
+  const m=expMonomial(e);
+  if(m&&m.a===-1&&m.p!==null)return mul(n(m.c),fn('Gamma',add(x,n(m.p))));
+  if(equal(e,F('exp',times(n(-1),x))))return fn('Gamma',x);
+  fail('No certified Mellin transform for this kernel.');
+ }
+ if(mode==='beta'){
+  const target=power(plus(n(1),times(n(-1),x)),-.5);
+  if(equal(e,target))return fn('BetaHalf',x);
+  fail('Beta integral requires the kernel 1/sqrt(1-x).');
+ }
+ fail('Unsupported research operation.');
+}
+
+// Explicit complex operations on the stored complex-valued function.
+export function complexOperation(e,mode){
+ e=simplify(e);const [a,b]=pair(e);
+ switch(mode){
+ case 'conjugate':return complex(a,times(n(-1),b));
+ case 'modulus':return modulus(a,b);
+ case 'argument':{
+  if(!isC(e))fail('Argument requires an explicitly complex function.');
+  const log=fn('log',e);return isC(log)?log.im:Z();
+ }
+ case 'diffPlusI':case 'diffMinusI':return add(derivative(e),mul(complex(Z(),n(mode==='diffPlusI'?1:-1)),e));
+ default:fail('Unsupported complex operation.');
+ }
+}
+// Only certify entire expressions in the current real/imaginary representation.
+// Real-root/sign/log/abs nodes cannot be assumed to be holomorphic.
+function entire(e){
+ if(!e)return false;
+ if(e.t==='n'||e.t==='x')return true;
+ if(isC(e))return entire(e.re)&&entire(e.im);
+ if(e.t==='a'||e.t==='m')return e.v.every(entire);
+ if(e.t==='p')return Number.isInteger(e.e)&&e.e>=0&&entire(e.b);
+ return e.t==='f'&&['exp','sin','cos','sinh','cosh'].includes(e.f)&&entire(e.arg);
+}
+let poleKernels=null;
+export function pathIntegral(e,mode){
+ e=simplify(e);const x=X();
+ if(['lineReal','lineImag','lineDiag'].includes(mode)){
+  if(!entire(e))fail('Line integral requires a certified entire integrand.');
+  const p=integrate(e,0);
+  if(!entire(p))fail('No certified entire primitive.');
+  const endpoint=mode==='lineReal'?x:complex(mode==='lineDiag'?x:Z(),x);
+  return add(compose(p,endpoint),linearScale(compose(p,Z()),-1));
+ }
+ const r=({circleHalf:.5,circleOne:1,circleTwo:2})[mode];
+ if(!r)fail('Select a supported path.');
+ // Certify simple poles only; do not offer unconditional annihilation of
+ // entire functions with this card. The normalized reciprocal is matched
+ // symbolically, not by sampled points.
+ if(!poleKernels){
+  poleKernels=new Map();
+  for(const a of [-2,-1,-.5,0,.5,1,2])for(const b of [-2,-1,-.5,0,.5,1,2]){
+   const kernel=simplify(div(O(),complex(add(x,n(-a)),n(-b))));
+   poleKernels.set(JSON.stringify(kernel),Math.hypot(a,b));
+  }
+ }
+ const distance=poleKernels.get(JSON.stringify(e));
+ if(distance!==undefined){
+  if(Math.abs(distance-r)<1e-12)fail('A pole lies on the contour.');
+  return distance<r?complex(Z(),n(2*Math.PI)):Z();
+ }
+ fail('Contour integral requires a certified simple pole.');
 }

@@ -18,7 +18,7 @@ test('all four arithmetic cards use ordered field operands and consume one card'
   assert.equal(CARD_MAP[s.hands[0][cardIndex]].kind,'boardBinary');
  }
  assert.equal(preview(s,{cardIndex:0,owner:1,target:0,partnerIndex:6}).ok,false);
- assert.equal(CARD_MAP.COMPOSE.kind,'binary');assert.equal(makeDeck().length,129);
+ assert.equal(CARD_MAP.COMPOSE.kind,'binary');assert.equal(makeDeck().length,135);
 });
 test('dependent rewritten basis is removed rather than the second operand',()=>{
  const s=newGame();s.boards[1]=[pow(X,2),X,fn('sin',X)];s.hands[0][0]='DIV';s.hands[0][1]='DIFF';

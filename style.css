@@ -222,3 +222,21 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Complex function cards share the function suit, with a distinct ink accent. */
 .card.complex-card .card-type,.card.complex-card .card-number{color:#855477}
 .card.complex-card{box-shadow:inset 0 0 0 3px #9b729a33}
+
+/* Awakenings are invulnerable records, separate from ordinary basis slots. */
+.field.has-awakened{display:grid;grid-template-columns:55px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(48px,34%);gap:2px}
+.has-awakened .field-head{grid-column:1;grid-row:1/3}.has-awakened .bases{grid-column:2;grid-row:1}
+.awakened-strip{grid-column:2;grid-row:2;min-height:0;display:flex;justify-content:center;gap:8px;border-top:1px solid #bfa45c55;padding:2px}
+.awakened-seal{height:100%;aspect-ratio:1;min-width:0;padding:0;border:0;background:none;color:#efd17b;position:relative;max-width:100px}
+.awakened-seal.selected{outline:1px solid #f5d984;background:#ebc56122}
+.awakened-art{position:relative;display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;color:#efd17b}
+.awakened-art svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:.8}
+.awakened-art svg path{opacity:.25}
+.awakened-inscription{position:relative;display:grid;gap:3px;place-items:center;width:80%;text-align:center;line-height:1.05}
+.awakened-name{font:clamp(6px,1.4vw,10px)/1.05 var(--rune);overflow-wrap:anywhere;color:#f1ce79}
+.awakened-equation{font-size:clamp(6px,1.55vw,10px);color:#ffe8ad;max-width:100%;overflow:hidden}
+.inspect-awakened{width:min(80vw,300px);margin:auto}.inspect-awakened .awakened-name{font-size:18px}.inspect-awakened .awakened-equation{font-size:16px}
+.awakening-result{height:54px;width:54px}.ritual-seal .awakened-art{width:100%;height:100%}
+@media(max-width:700px){.field.has-awakened{grid-template-columns:40px minmax(0,1fr)}}
+
+.awakened-equation{display:grid;place-items:center;gap:1px;font-size:clamp(5px,1.25vw,9px)}.awakened-equation>span{max-width:100%;white-space:nowrap}.inspect-awakened .awakened-equation{font-size:16px}.awakened-art{animation:awakened-light .5s ease-out}@keyframes awakened-light{from{opacity:.6;filter:drop-shadow(0 0 5px #e5c26b)}to{opacity:1;filter:none}}@media(prefers-reduced-motion:reduce){.awakened-art{animation:none}}

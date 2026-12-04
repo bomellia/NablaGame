@@ -11,6 +11,7 @@ const functions={
  asin:Math.asin,acos:Math.acos,atan:Math.atan,asinh:Math.asinh,acosh:Math.acosh,atanh:Math.atanh,
  erf
 };
+import {specialGraph,specialNames} from './special-values.js?v=0.51';
 function compile(e,budget,depth=0){
  if(!e||typeof e!=='object'||--budget.left<0||depth>40)return null;
  const child=z=>compile(z,budget,depth+1);
@@ -28,7 +29,7 @@ function compile(e,budget,depth=0){
  }
  case 'f':{
   const f=child(e.arg),op=Object.hasOwn(functions,e.f)?functions[e.f]:null;
-  return f&&op?x=>op(f(x)):null;
+  return f&&op?x=>op(f(x)):f&&specialNames.includes(e.f)?x=>specialGraph(e.f,f(x)):null;
  }
  default:return null;
  }
