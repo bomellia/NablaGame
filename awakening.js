@@ -7,6 +7,20 @@ export const virtualCards={AW_INTEGRATE:{id:'AW_INTEGRATE',label:'∫ⁿ',kind:'
 const X=x(),eq=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
 const exact=(e,v)=>e?.t==='n'&&Math.abs(e.v-v)<1e-9*Math.max(1,Math.abs(v));
 export function achievementFor(card,before,move,after){
+ // Map generic integral/limit operations to the same certified predicates.
+ if(card==='INTEGRAL'){
+  if(move.integral==='all')card='INT_ALL';
+  else if(move.integral==='zeroPlus')card='INT_HALF';
+  else if(move.integral==='circleTwo'){card='PATH_INT';move={...move,path:'circleTwo'};}
+  move={...move,interval:move.integral};
+ }
+ if(card==='LIMIT')card=move.limitType;
+ if(card==='SIGMA'){
+  if(move.sigma==='sum'&&eq(before,pow(X,-2))&&exact(after,Math.PI**2/6))return 'basel';
+  if(move.sigma==='alternating'&&eq(before,pow(X,-1))&&exact(after,Math.LN2))return 'alternating';
+  if(move.sigma==='alternating'&&eq(before,pow(add(mul(n(2),X),n(-1)),-1))&&exact(after,Math.PI/4))return 'leibniz';
+ }
+ if(card==='EVAL'&&move.point===1&&eq(before,fn('atan',X))&&exact(after,Math.PI/4))return 'leibniz';
  if(card==='INT_ALL'&&(move.interval??'all')==='all'&&eq(before,fn('exp',mul(n(-1),pow(X,2))))&&exact(after,Math.sqrt(Math.PI)))return 'gaussian';
  if(card==='INT_HALF'&&(move.interval??'zeroPlus')==='zeroPlus'&&eq(before,div(fn('sin',X),X))&&exact(after,Math.PI/2))return 'dirichlet';
  if(card==='PATH_INT'&&move.path==='circleTwo'&&eq(before,div(n(1),complex(X,n(1))))&&after?.t==='complex'&&exact(after.re,0)&&exact(after.im,2*Math.PI))return 'cauchy';
@@ -17,7 +31,9 @@ export function achievementFor(card,before,move,after){
  }
  if(before.t!=='f')return null;
  let at;
- if(card==='RESEARCH'&&Object.hasOwn(researchPoints,move.research)){
+ if(card==='EVAL'){
+  const a=compose(before.arg,n(move.point));if(a.t==='n')at=a.v;
+ }else if(card==='RESEARCH'&&Object.hasOwn(researchPoints,move.research)){
   const a=compose(before.arg,n(researchPoints[move.research]));if(a.t==='n')at=a.v;
  }else if(card==='LIM_ZERO'){
   // Only admit a known continuous argument at zero, not a sampled result.

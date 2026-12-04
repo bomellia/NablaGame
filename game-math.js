@@ -604,10 +604,44 @@ export function researchTransform(e,mode){
  fail('Unsupported research operation.');
 }
 
+// Generic operators expose only the mathematical operation, never a goal name.
+// The two weighted modes use a fixed n^(-x) kernel; the symbolic AST remains univariate.
+export function sigmaTransform(e,mode){
+ e=simplify(e);const x=X();
+ if(isC(e))fail('Series requires a certified real kernel.');
+ if(!['sum','alternating','weighted','weightedAlternating'].includes(mode))fail('Select a series mode.');
+ const weighted=mode.startsWith('weighted'),alt=mode==='alternating'||mode==='weightedAlternating';
+ const [c,b]=scalar(e),p=degree(b);
+ if(p!==null&&Number.isInteger(p)&&Math.abs(p)<=8){
+  if(weighted)return mul(n(c),fn(alt?'Eta':'Zeta',add(x,n(-p))));
+  if(alt?p<0:p<-1){const v=exactSpecial(alt?'Eta':'Zeta',-p);if(v!==undefined)return n(c*v);}
+ }
+ // A generic alternating series of an affine reciprocal. Odd indices are
+ // created by x -> 2x-1, not by a dedicated odd-series operation.
+ const odd=power(plus(times(n(2),x),n(-1)),-1);
+ if(mode==='alternating'&&equal(e,odd))return n(Math.PI/4);
+ if(mode==='alternating'&&equal(e,times(n(2),odd)))return n(Math.PI/2);
+ fail('No certified convergent series value or transform for this kernel.');
+}
+export function parameterIntegral(e,mode){
+ if(mode==='weightedInfinite')return researchTransform(e,'mellin');
+ if(mode==='weightedUnit')return researchTransform(e,'beta');
+ fail('Unsupported weighted integral.');
+}
+export function evaluateAt(e,a){
+ if(!Number.isFinite(a))fail('Select a finite substitution point.');
+ const value=simplify(compose(e,n(a)));
+ const numeric=v=>v?.t==='n'&&Number.isFinite(v.v);
+ if(numeric(value)||isC(value)&&numeric(value.re)&&numeric(value.im))return value;
+ fail('The substituted value is not certified by the symbolic engine.');
+}
+
 // Explicit complex operations on the stored complex-valued function.
 export function complexOperation(e,mode){
  e=simplify(e);const [a,b]=pair(e);
  switch(mode){
+ case 'real':return a;
+ case 'imag':return b;
  case 'conjugate':return complex(a,times(n(-1),b));
  case 'modulus':return modulus(a,b);
  case 'argument':{

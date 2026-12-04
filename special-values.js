@@ -17,7 +17,7 @@ export const researchOptions=[
  ['dirichletSum','BASEL SUM'],['alternatingSum','ALTERNATING SUM'],['oddSum','LEIBNIZ SUM'],['mellin','MELLIN'],['dirichlet','DIRICHLET SERIES'],['alternating','ALTERNATING SERIES'],['odd','ODD ALTERNATING SERIES'],['beta','BETA INTEGRAL'],
  ['valueZero','AT 0'],['valueHalf','AT 1/2'],['valueOne','AT 1'],['valueTwo','AT 2'],['valueThree','AT 3'],['valueMinusTwo','AT −2']
 ];
-export const complexOptions=[['conjugate','CONJUGATE'],['modulus','MODULUS'],['argument','ARGUMENT'],['diffPlusI','D + i'],['diffMinusI','D − i']];
+export const complexOptions=[['conjugate','CONJUGATE'],['modulus','MODULUS'],['argument','ARGUMENT'],['real','REAL PART'],['imag','IMAGINARY PART']];
 export const pathOptions=[['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];
 export const researchPoints={valueZero:0,valueHalf:.5,valueOne:1,valueTwo:2,valueThree:3,valueMinusTwo:-2};
 export const ACHIEVEMENTS=Object.freeze({

@@ -2,6 +2,15 @@
    Effects are registered in engine.js. Original counts follow a player inventory,
    not an official guarantee of precise distribution. */
 export const CARDS = [
+  {id:'POWER',label:'□ᵃ',kind:'power',count:6,description:'指数 a を選び f(x)^a を作る'},
+  {id:'AFFINE',label:'ax+b',kind:'affine',count:5,description:'x を ax+b に置換'},
+  {id:'INTEGRAL',label:'∫',kind:'integral',count:11,description:'不定・定・重み付き・経路積分（対応式のみ）'},
+  {id:'LIMIT',label:'lim',kind:'limit',count:6,description:'極限点・方向を選ぶ'},
+  {id:'SIGMA',label:'Σ',kind:'sigma',count:5,description:'通常・交代、または n⁻ˣ 重み付き級数（自分の場）'},
+  {id:'EVAL',label:'f(a)',kind:'evaluate',count:4,description:'自分の場で値を代入（確定結果のみ）'},
+  {id:'CONST_ADD',label:'+C',kind:'constant',count:3,description:'f(x)+C'},
+  {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)'},
+
   {id:'ZERO',label:'0',kind:'function',count:1,description:'基底0の追加／乗除算の材料'},
   {id:'ONE',label:'1',kind:'function',count:2,description:'基底1の追加／乗除算の材料'},
   {id:'X',label:'x',kind:'function',count:1,description:'基底xの追加／乗除算の材料'},
@@ -29,38 +38,38 @@ export const CARDS = [
   {id:'NABLA',label:'∇',kind:'global',count:8,description:'対象の場全体を1階微分'},
   {id:'DELTA',label:'Δ',kind:'global',count:2,description:'対象の場全体を2階微分'},
   {id:'DIFF',label:'d/dx',kind:'single',count:8,description:'指定した基底を微分'},
-  {id:'DIFF_PM',label:'D±1',kind:'diffSign',count:2,description:'D=d/dx。f′(x)±f(x)（符号を選択）'},
-  {id:'DIFF2_PLUS',label:'D²+1',kind:'single',count:2,description:'D=d/dx。f″(x)+f(x)'},
-  {id:'INTEGRATE',label:'∫dx',kind:'constant',count:8,description:'積分。積分定数Cを選べる'},
+  {id:'DIFF_PM',label:'D±1',kind:'diffSign',count:0,description:'D=d/dx。f′(x)±f(x)（符号を選択）'},
+  {id:'DIFF2_PLUS',label:'D²+1',kind:'single',count:0,description:'D=d/dx。f″(x)+f(x)'},
+  {id:'INTEGRATE',label:'∫dx',kind:'constant',count:0,description:'積分。積分定数Cを選べる'},
   {id:'MUL',label:'×',kind:'boardBinary',count:6,description:'相手の場の2基底を選び、最初の基底を fg に置換'},
   {id:'DIV',label:'÷',kind:'boardBinary',count:5,description:'相手の場の2基底を選び、最初の基底を f/g に置換'},
   {id:'COMPOSE',label:'∘',kind:'binary',count:3,description:'場の基底と関数カードを合成。外側→内側の順に選択'},
-  {id:'LIM_PLUS',label:'lim +∞',kind:'single',count:2,description:'x→+∞ の極限'},
-  {id:'LIM_MINUS',label:'lim −∞',kind:'single',count:2,description:'x→−∞ の極限'},
-  {id:'LIM_ZERO',label:'lim 0',kind:'limitZero',count:2,description:'x→0の極限。片側も選択可能'},
-  {id:'LIMSUP',label:'lim sup',kind:'single',count:2,description:'x→+∞ の上極限'},
-  {id:'LIMINF',label:'lim inf',kind:'single',count:2,description:'x→+∞ の下極限'},
-  {id:'SQRT',label:'√',kind:'single',count:2,description:'平方根を取る'},
+  {id:'LIM_PLUS',label:'lim +∞',kind:'single',count:0,description:'x→+∞ の極限'},
+  {id:'LIM_MINUS',label:'lim −∞',kind:'single',count:0,description:'x→−∞ の極限'},
+  {id:'LIM_ZERO',label:'lim 0',kind:'limitZero',count:0,description:'x→0の極限。片側も選択可能'},
+  {id:'LIMSUP',label:'lim sup',kind:'single',count:0,description:'x→+∞ の上極限'},
+  {id:'LIMINF',label:'lim inf',kind:'single',count:0,description:'x→+∞ の下極限'},
+  {id:'SQRT',label:'√',kind:'single',count:0,description:'平方根を取る'},
   {id:'INVERSE',label:'f⁻¹',kind:'single',count:6,description:'実数の主枝で逆関数を取る'},
   {id:'LOG',label:'log',kind:'single',count:3,description:'自然対数を取る'},
   {id:'EXP_OP',label:'exp',kind:'single',count:2,description:'指数化（結果確定時のみ）'},
-  {id:'SQUARE',label:'□²',kind:'single',count:2,description:'二乗（結果確定時のみ）'},
-  {id:'INT_HALF',label:'∫ₐᵇ',kind:'interval',count:2,description:'片側積分：区間を選択（収束と結果が確定する場合のみ）'},
-  {id:'INT_ALL',label:'∫₋ₐᵃ',kind:'interval',count:3,description:'対称積分：区間を選択（収束と結果が確定する場合のみ）'},
-  {id:'LAPLACE',label:'ℒ',kind:'single',count:2,description:'ラプラス変換（結果確定時のみ）'},
+  {id:'SQUARE',label:'□²',kind:'single',count:0,description:'二乗（結果確定時のみ）'},
+  {id:'INT_HALF',label:'∫ₐᵇ',kind:'interval',count:0,description:'片側積分：区間を選択（収束と結果が確定する場合のみ）'},
+  {id:'INT_ALL',label:'∫₋ₐᵃ',kind:'interval',count:0,description:'対称積分：区間を選択（収束と結果が確定する場合のみ）'},
+  {id:'LAPLACE',label:'ℒ',kind:'single',count:0,description:'ラプラス変換（結果確定時のみ）'},
   // Tactical expansion (v0.33): new functions and noncommutative arithmetic.
   {id:'X3',label:'x³',kind:'function',count:1,expansion:true,strategy:true,description:'三次関数を追加・演算材料に使用'},
   {id:'ABS_X',label:'|x|',kind:'function',count:1,expansion:true,strategy:true,description:'絶対値関数を追加・演算材料に使用'},
   {id:'ADD',label:'+',kind:'boardBinary',count:2,expansion:true,strategy:true,description:'相手の場の2基底を選び、最初の基底を f+g に置換'},
   {id:'SUB',label:'−',kind:'boardBinary',count:2,expansion:true,strategy:true,description:'相手の場の2基底を選び、最初の基底を f−g に置換'},
-  {id:'SCALE',label:'x↦ax',kind:'scale',count:1,expansion:true,strategy:true,description:'f(x)をf(ax)へ変換（a=1/2, 2, i）'},
-  {id:'RECIP',label:'1/f',kind:'single',count:2,expansion:true,strategy:true,description:'指定した基底の逆数（逆関数ではない）'},
+  {id:'SCALE',label:'x↦ax',kind:'scale',count:0,expansion:true,strategy:true,description:'f(x)をf(ax)へ変換（a=1/2, 2, i）'},
+  {id:'RECIP',label:'1/f',kind:'single',count:0,expansion:true,strategy:true,description:'指定した基底の逆数（逆関数ではない）'},
   {id:'COMPLEX_OP',label:'ℂ',kind:'complexOp',count:2,expansion:true,description:'複素共役・絶対値・偏角・D±i'},
-  {id:'PATH_INT',label:'∫C',kind:'pathIntegral',count:2,expansion:true,description:'認証可能な線積分・周回積分'},
-  {id:'RESEARCH',label:'ℛ',kind:'research',count:8,expansion:true,description:'級数・メリン変換・ベータ積分・特殊値の厳密評価'},
+  {id:'PATH_INT',label:'∫C',kind:'pathIntegral',count:0,expansion:true,description:'認証可能な線積分・周回積分'},
+  {id:'RESEARCH',label:'ℛ',kind:'research',count:0,expansion:true,description:'級数・メリン変換・ベータ積分・特殊値の厳密評価'},
   // Prototype expansion cards (opt-in deck option)
-  {id:'PLUS_C',label:'+C',kind:'constant',count:2,expansion:true,description:'指定した基底に定数Cを加える（独自カード）'},
-  {id:'REFLECT',label:'x↦−x',kind:'single',count:1,expansion:true,description:'f(x)をf(−x)へ変換する（独自カード）'}
+  {id:'PLUS_C',label:'+C',kind:'constant',count:0,expansion:true,description:'指定した基底に定数Cを加える（独自カード）'},
+  {id:'REFLECT',label:'x↦−x',kind:'single',count:0,expansion:true,description:'f(x)をf(−x)へ変換する（独自カード）'}
 ];
 export const CARD_MAP = Object.fromEntries(CARDS.map(card=>[card.id,card]));
 export const CONSTANTS = [-2,-1,0,1,2];
@@ -73,7 +82,7 @@ export const MAX_DIMENSION=4;
 export const SCALES=[0.5,2,'i'];
 export const cardPool=id=>CARD_MAP[id]?.kind==='function'?'function':'operator';
 
-export const LIMIT_CARDS=['LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF'];
+export const LIMIT_CARDS=['LIMIT','LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF'];
 
 export const INTEGRAL_INTERVALS=Object.freeze({
  INT_HALF:Object.freeze([
@@ -90,3 +99,12 @@ export const INTEGRAL_INTERVALS=Object.freeze({
 });
 export const integralIntervals=id=>INTEGRAL_INTERVALS[id]||[];
 export const integralInterval=(id,value)=>integralIntervals(id).find(i=>i.id===(value??integralIntervals(id)[0]?.id));
+
+export const POWERS=[-3,-2,-1,-.5,.5,2,3];
+export const AFFINE_SCALES=[-1,.5,1,2,'i'];
+export const AFFINE_SHIFTS=[-2,-1,0,1,2];
+export const SCALARS=[-2,-1,.5,2];
+export const EVALUATION_POINTS=[-2,-1,0,.5,1,2,3,Math.PI];
+export const SIGMA_MODES=[['sum','Σ f(n)'],['alternating','Σ (−1)ⁿ⁻¹ f(n)'],['weighted','Σ f(n)/nˣ'],['weightedAlternating','Σ (−1)ⁿ⁻¹ f(n)/nˣ']];
+export const LIMIT_TYPES=[['LIM_PLUS','+∞'],['LIM_MINUS','−∞'],['LIM_ZERO','0'],['LIMSUP','sup'],['LIMINF','inf']];
+export const INTEGRAL_MODES=[['indef','∫ dx'],...Object.values(INTEGRAL_INTERVALS).flat().map(v=>[v.id,v.label]),['weightedInfinite','∫₀∞ tˣ⁻¹ f(t) dt'],['weightedUnit','∫₀¹ tˣ⁻¹ f(t) dt'],['laplace','∫₀∞ e⁻ˣᵗ f(t) dt'],['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];
