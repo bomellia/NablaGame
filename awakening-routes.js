@@ -9,7 +9,7 @@ const affine=(from,to,a,b)=>edge('AFFINE',from,to,{a,b});
 const sigma=(from,to,sigma)=>edge('SIGMA',from,to,{sigma});
 const integ=(from,to,integral,C=0)=>edge('INTEGRAL',from,to,{integral,C});
 const ev=(from,to,point)=>edge('EVAL',from,to,{point});
-const Z=fn('Zeta',X),Z2=fn('Zeta',add(X,n(2))),Zm2=fn('Zeta',add(X,n(-2))),G=fn('Gamma',X),B=fn('BetaHalf',X),Eta=fn('Eta',X),E1=fn('Eta',add(X,n(1)));
+const Beta=fn('DirichletBeta',X),Z=fn('Zeta',X),Z2=fn('Zeta',add(X,n(2))),Zm2=fn('Zeta',add(X,n(-2))),G=fn('Gamma',X),B=fn('BetaHalf',X),Eta=fn('Eta',X),E1=fn('Eta',add(X,n(1)));
 const pi4=n(Math.PI/4),pi2=n(Math.PI/2),basel=n(Math.PI**2/6),sqrtpi=n(Math.sqrt(Math.PI));
 const q=power(X,Q,2),recip=power(X,R,-1),qrecip=power(Q,R2,-1);
 const odd=affine(R,oddR,2,-1);
@@ -26,6 +26,9 @@ export const AWAKENING_ROUTES=[
  route('alternating',recip,sigma(R,E1,'weightedAlternating'),ev(E1,n(Math.LN2),0)),
  route('alternating',sigma(n(1),Eta,'weightedAlternating'),ev(Eta,n(Math.LN2),1)),
  route('leibniz',recip,odd,sumLeib),
+ route('leibniz',recip,odd,sigma(oddR,Beta,'powerAlternating'),ev(Beta,pi4,1)),
+ route('basel',recip,sigma(R,Z,'powerSum'),ev(Z,basel,2)),
+ route('alternating',recip,sigma(R,Eta,'powerAlternating'),ev(Eta,n(Math.LN2),1)),
  route('leibniz',affine(X,oddX,2,-1),power(oddX,oddR,-1),sumLeib),
  route('leibniz',integ(cauchy,atan,'indef'),ev(atan,pi4,1)),
  route('gaussian',q,neg,exp,gaussInt),

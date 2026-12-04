@@ -762,7 +762,7 @@ export function awakeningRoutes(s,actor=s.turn){
  const rows=routeCandidates(s,actor);
  if(s.turn!==actor||s.finished)return rows;
  for(const r of rows){
-  if(!r.move||r.achieved||s.boards[actor].length<2){r.legal=false;continue;}
+  if(!r.move||r.achieved||s.boards[actor].length<2&&r.remaining===1){r.legal=false;continue;}
   const p=preview(s,r.move);
   r.legal=p.ok&&!p.state.finished&&(r.remaining===1?p.effect?.awakening===r.goal:p.state.boards[actor].length>=s.boards[actor].length&&p.state.boards[actor].some(e=>JSON.stringify(simplify(e))===JSON.stringify(r.sourceCard?r.steps[r.matched].from:r.steps[r.matched].to)));
   if(r.legal&&r.remaining>1&&r.move.target!=null&&r.missing.length===0){

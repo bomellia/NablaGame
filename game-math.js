@@ -609,9 +609,15 @@ export function researchTransform(e,mode){
 export function sigmaTransform(e,mode){
  e=simplify(e);const x=X();
  if(isC(e))fail('Series requires a certified real kernel.');
- if(!['sum','alternating','weighted','weightedAlternating'].includes(mode))fail('Select a series mode.');
+ if(!['sum','alternating','weighted','weightedAlternating','powerSum','powerAlternating'].includes(mode))fail('Select a series mode.');
  const weighted=mode.startsWith('weighted'),alt=mode==='alternating'||mode==='weightedAlternating';
  const [c,b]=scalar(e),p=degree(b);
+ if(mode==='powerSum'||mode==='powerAlternating'){
+  const odd=power(plus(times(n(2),x),n(-1)),-1);
+  if(mode==='powerAlternating'&&equal(e,odd))return fn('DirichletBeta',x);
+  if(c===1&&p!==null&&Number.isInteger(p)&&p<0&&p>=-8)return fn(mode==='powerAlternating'?'Eta':'Zeta',mul(n(-p),x));
+  fail('No certified parameter-power series for this kernel.');
+ }
  if(p!==null&&Number.isInteger(p)&&Math.abs(p)<=8){
   if(weighted)return mul(n(c),fn(alt?'Eta':'Zeta',add(x,n(-p))));
   if(alt?p<0:p<-1){const v=exactSpecial(alt?'Eta':'Zeta',-p);if(v!==undefined)return n(c*v);}
