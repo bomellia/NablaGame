@@ -209,11 +209,12 @@ export function integrate(e,C=0){
  return R.integrate(e,C);
 }
 // Pointwise limit of the n-th derivative; certify only known families.
+function polynomialTree(e){return e.t==='n'||e.t==='x'||e.t==='a'&&e.v.every(polynomialTree)||e.t==='m'&&e.v.every(polynomialTree)||e.t==='p'&&Number.isInteger(e.e)&&e.e>=0&&polynomialTree(e.b);}
 export function infiniteDerivative(e){
  e=simplify(e);
  if(isC(e))return complex(infiniteDerivative(e.re),infiniteDerivative(e.im));
  if(e.t==='a')return plus(...e.v.map(infiniteDerivative));
- if(e.t==='n'||e.t==='x'||e.t==='p'&&e.b.t==='x'&&e.e>=0&&Number.isInteger(e.e))return Z();
+ if(polynomialTree(e))return Z();
  const [c,b]=scalar(e);
  if(c!==1)return times(n(c),infiniteDerivative(b));
  if(b.t==='f'&&['exp','sin','cos'].includes(b.f)){
