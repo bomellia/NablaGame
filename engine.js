@@ -30,6 +30,11 @@ export function openingPool(){
 export function initialBoards(random=Math.random){
  const pool=shuffle(openingPool(),random);
  const boards=[[],[]],families=[new Map(),new Map()];
+ // Guarantee at least one short route to a research problem per side, not
+ // an awakening itself. All candidates remain in the common random pool.
+ const X=x(),n=constant;
+ const kernels=new Set([...['X','X2','X3','NEGEXP','GAUSS','RECIP_X'].map(fromCard),div(n(1),fromCard('X2')),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))].map(e=>JSON.stringify(simplify(e))));
+ const ready=e=>kernels.has(JSON.stringify(simplify(e)));
  const start=random()<.5?0:1;
  // Exactly three genuinely complex directions per match, split 1:2.
  const extraComplex=random()<.5?0:1,desired=[1,1];desired[extraComplex]++;
@@ -41,7 +46,9 @@ export function initialBoards(random=Math.random){
    // Two members of one family are allowed; no family pairing across sides.
    const need=desired[owner]-(counts.get('complex')||0),slots=3-board.length;
    const wantComplex=need===slots||need>0&&random()<need/slots;
-   const i=pool.findIndex(({family,expr})=>(family==='complex')===wantComplex&&(counts.get(family)||0)<2&&
+   const lastReal=board.length-(counts.get('complex')||0)===2-desired[owner];
+   const needReady=!wantComplex&&lastReal&&!board.some(ready);
+   const i=pool.findIndex(({family,expr})=>(family==='complex')===wantComplex&&(!needReady||ready(expr))&&(counts.get(family)||0)<2&&
     reduceBasis([constant(1),...board,expr]).kept.length===board.length+2);
    if(i<0)throw new Error('Opening pool cannot provide an independent basis');
    const [{family,expr}]=pool.splice(i,1);
@@ -706,21 +713,22 @@ function planTurn(root,ctx,{width=3,depth=4,plans=4,rootSearch=false,allowSwap=t
 }
 // Research priority uses only public boards and the acting player's hand.
 function researchMove(s){
- const a=s.turn;if(s.boards[a].length<2||awakenings(s,a).length>=AWAKENING_CAP||s.pending)return null;
+ const a=s.turn;if(s.boards[a].length<2||awakenings(s,a).length>=AWAKENING_CAP||s.pending?.phase==='bonus'||s.pending?.phase==='chain'&&s.pending.owner!==a)return null;
  const done=new Set(s.achievements?.[a]||[]),hand=s.hands[a],board=s.boards[a],options=[];
  const second=hand.filter(id=>id==='RESEARCH').length>=2;
  const add=(id,opts,setup=false)=>{const cardIndex=hand.indexOf(id);if(cardIndex<0)return;
   for(let target=0;target<board.length;target++){
+   if(s.pending?.phase==='chain'&&target!==s.pending.target)continue;
    const move={cardIndex,owner:a,target,...opts},p=preview(s,move);if(!p.ok||p.state.finished)continue;
    const aw=p.effect?.awakening;if(aw&&!done.has(aw))options.push({move,aw,score:100});
-   else if(setup&&board.length>=3&&p.state.boards[a].length===board.length){
+   else if(setup&&!s.pending&&board.length>=3&&p.state.boards[a].length===board.length){
     const e=p.effect?.result?.[0],f=e?.f;
     if(!f||board[target].f===f)continue;
     const follow=[...researchOptions.filter(([r])=>r.startsWith('value')).map(([research])=>['RESEARCH',{research}]),['LIM_ZERO',{side:'two'}]];
     for(const [fin,opt] of follow){
      if(fin==='RESEARCH'&&!second||fin==='LIM_ZERO'&&!hand.includes(fin))continue;
      try{const after=opSingle(fin,e,opt,null),goal=achievementFor(fin,e,opt,after);
-      if(goal&&!done.has(goal))options.push({move,aw:goal,score:20});
+      if(goal&&!done.has(goal)){const chain={...move,continue:true};if(preview(s,chain).ok)options.push({move:chain,aw:goal,score:20});}
      }catch{}
     }
    }
@@ -729,9 +737,9 @@ function researchMove(s){
  add('INT_ALL',{interval:'all'});add('INT_HALF',{interval:'zeroPlus'});add('PATH_INT',{path:'circleTwo'});add('LIM_ZERO',{side:'two'});
  for(const [research] of researchOptions)add('RESEARCH',{research},['mellin','dirichlet','alternating','odd','beta'].includes(research));
  const salt=publicSeed(s),keys=Object.keys(ACHIEVEMENTS);
- for(const o of options)o.score+=((keys.indexOf(o.aw)+(salt%keys.length))%keys.length)*.12;
+ for(const o of options)o.score+=((keys.indexOf(o.aw)+(salt%keys.length))%keys.length)*.12-(s.achievements?.[1-a]?.includes(o.aw)?2:0);
  options.sort((a,b)=>b.score-a.score);
- if(board.length===2&&s.boards[1-a].length>2)return null;
+ if(board.length===2&&s.boards[1-a].length>2&&!s.pending)return null;
  return options[0]?.move||null;
 }
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
