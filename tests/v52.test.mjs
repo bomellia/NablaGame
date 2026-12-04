@@ -6,7 +6,7 @@ import {expressionSize,x,constant as n,pow,fn,fromCard} from '../game-math.js';
 const X=x(),rng=seed=>()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 test('simple openings and equal research opportunities preserve inventory',()=>{
  for(let k=0;k<200;k++){const s=newGame({random:rng(k)});
-  assert.ok(s.hands.every(h=>h.filter(id=>id==='RESEARCH').length>=2));
+  assert.ok(s.hands.every(h=>h.includes('RESEARCH')&&h.filter(id=>['RESEARCH','INT_ALL','INT_HALF','PATH_INT'].includes(id)).length>=2));
   assert.deepEqual([...s.deck,...s.hands.flat()].sort(),makeDeck().sort());
   assert.equal(s.boards.flat().filter(e=>e.t==='complex').length,3);
  }

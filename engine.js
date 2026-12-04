@@ -21,7 +21,7 @@ export function openingPool(){
  ['polynomial',['X','X2','X3'].map(fromCard)],
  ['trigonometric',['SIN','COS','TAN'].map(fromCard)],
  ['exponential',['EXP','NEGEXP','GAUSS'].map(fromCard)],
- ['rational',[fromCard('RECIP_X'),div(n(1),Q),fromCard('CAUCHY')]],
+ ['rational',[fromCard('RECIP_X'),div(n(1),Q),fromCard('CAUCHY'),div(fromCard('SIN'),X)]],
  ['radical',[fromCard('ROOT_X'),fromCard('ABS_X'),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))]],
  ['logarithmic',[fromCard('LN_X')]],
  ['complex',['C_LINEAR','C_QUAD','C_EULER','C_NEG_EULER','C_RECIP','C_SIN','C_EXP','C_COS'].map(fromCard)]
@@ -33,7 +33,7 @@ export function initialBoards(random=Math.random){
  // Guarantee at least one short route to a research problem per side, not
  // an awakening itself. All candidates remain in the common random pool.
  const X=x(),n=constant;
- const kernels=new Set([...['X','X2','X3','NEGEXP','GAUSS','RECIP_X'].map(fromCard),div(n(1),fromCard('X2')),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))].map(e=>JSON.stringify(simplify(e))));
+ const kernels=new Set([...['X','X2','X3','NEGEXP','GAUSS','RECIP_X'].map(fromCard),div(n(1),fromCard('X2')),div(fromCard('SIN'),X),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))].map(e=>JSON.stringify(simplify(e))));
  const ready=e=>kernels.has(JSON.stringify(simplify(e)));
  const start=random()<.5?0:1;
  // Exactly three genuinely complex directions per match, split 1:2.
@@ -166,12 +166,26 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   const deck=shuffle(makeDeck(extended),random);
   const hands=[[],[]];
   for(let i=0;i<HAND_SIZE;i++)for(let p=0;p<2;p++)hands[p].push(deck.pop());
-  if(extended)for(const hand of hands)while(hand.filter(id=>id==='RESEARCH').length<2){
-   const i=deck.indexOf('RESEARCH');if(i<0)break;
-   const j=hand.findIndex(id=>id!=='RESEARCH'&&CARD_MAP[id].kind!=='function');
-   const k=j<0?hand.findIndex(id=>id!=='RESEARCH'):j;[hand[k],deck[i]]=[deck[i],hand[k]];
-  }
   const boards=initialBoards(random);
+  if(extended)for(let p=0;p<2;p++){
+   const hand=hands[p],board=boards[p],same=(e,v)=>JSON.stringify(simplify(e))===JSON.stringify(simplify(v));
+   const preferred=[];
+   if(board.some(e=>same(e,fromCard('GAUSS'))))preferred.push('INT_ALL');
+   if(board.some(e=>same(e,div(fromCard('SIN'),x()))))preferred.push('INT_HALF');
+   if(board.some(e=>same(e,fromCard('C_RECIP'))))preferred.push('PATH_INT');
+   const partner=preferred[0]||'RESEARCH',needed=['RESEARCH',partner];
+   const reserved=new Set();
+   for(const id of needed){
+    let j=hand.findIndex((v,i)=>v===id&&!reserved.has(i));
+    if(j<0){
+     const i=deck.indexOf(id);if(i<0)continue;
+     j=hand.findIndex((v,i)=>!reserved.has(i)&&v!==id&&CARD_MAP[v].kind!=='function');
+     if(j<0)j=hand.findIndex((v,i)=>!reserved.has(i)&&v!==id);
+     [hand[j],deck[i]]=[deck[i],hand[j]];
+    }
+    reserved.add(j);
+   }
+  }
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
     turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
