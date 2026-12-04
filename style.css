@@ -297,3 +297,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* v0.56: the additional route action shares the same button row. */
 #route-btn{border-color:#8e7548;color:#efd17b}
 @media(max-width:380px){.action-buttons{gap:3px}.action-buttons button{gap:2px;padding-inline:2px}.action-buttons .button-icon{font-size:16px}.action-buttons .button-rune{font-size:8px}}
+
+.awakened-art .awakened-equation.long-equation{font-size:7.5px}
+.awakened-art .aw-eq-line .katex{color:inherit}
+.basis-equation.equation-abbreviated{border-top-style:dashed}

@@ -1,6 +1,6 @@
 // Measure the real rendered equation (including KaTeX fractions and limits),
 // not its source string length. Scaling never increases its natural size.
-import {mathMarkup} from './latex.js?v=0.28';
+import {mathMarkup} from './latex.js?v=0.58';
 export function fitScale(width,height,naturalWidth,naturalHeight,padding=4){
  if(![width,height,naturalWidth,naturalHeight,padding].every(Number.isFinite)||Math.min(width,height,naturalWidth,naturalHeight)<=0)return 1;
  return Math.max(0,Math.min(1,Math.max(0,width-padding)/naturalWidth,Math.max(0,height-padding)/naturalHeight));
@@ -37,7 +37,7 @@ export function fitMath(root){
   ink.style.transform='none';
   const measure=()=>{const r=inkBounds(ink);return fitScale(box.clientWidth,box.clientHeight,r.width,r.height,basis?6:4);};
   let scale=measure(),abbreviated=false;
-  const needsPreview=!!basis&&scale<.60;
+  const needsPreview=!!basis&&scale<.72;
   if(needsPreview&&state?.variants.length){
    let best={html:state.full,scale};
    for(const variant of state.variants){
@@ -46,10 +46,12 @@ export function fitMath(root){
     ink.innerHTML=html;
     const candidate=measure();
     if(candidate>best.scale)best={html,scale:candidate};
-    if(candidate>=.60){best={html,scale:candidate};break;}
+    if(candidate>=.72){best={html,scale:candidate};break;}
    }
    ink.innerHTML=best.html;scale=best.scale;
    abbreviated=best.html!==state.full;
+   // Preserve a tap-to-inspect affordance instead of shrinking to illegibility.
+   if(scale<.42){ink.innerHTML=mathMarkup('\\cdots','…');scale=measure();abbreviated=true;}
   }
   box.classList?.toggle('equation-abbreviated',abbreviated);
   ink.style.transform='scale('+scale+')';

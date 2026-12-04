@@ -1,9 +1,9 @@
 import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.54';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog} from './game-math.js?v=0.57';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteIntegral} from './game-math.js?v=0.58';
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.54';
-import {ACHIEVEMENTS,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.54';
+import {ACHIEVEMENTS,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.58';
 import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.54';
 export {ACHIEVEMENTS,OFFERINGS,routeLabel};
 export function moveCard(s,move){
@@ -230,7 +230,8 @@ export function validate(s,move) {
   if(card.kind==='complexOp'&&!complexOptions.some(([id])=>id===move.complexOp))throw new Unsupported('Select a complex operation.');
   if(card.kind==='pathIntegral'&&!pathOptions.some(([id])=>id===move.path))throw new Unsupported('Select an integration path.');
   if(card.kind==='research'&&!researchOptions.some(([id])=>id===move.research))throw new Unsupported('Select a research operation.');
-  if(card.kind==='repeatIntegral'&&![2,3,4].includes(move.n))throw new Unsupported('Select 2, 3 or 4 integrations.');
+  if(cardId==='AW_FIELD_LIMIT'&&(!LIMIT_TYPES.some(([id])=>id===move.limitType)||move.limitType==='LIM_ZERO'&&!['two','plus','minus'].includes(move.side)))throw new Unsupported('全体極限の種類を選択してください');
+  if((card.kind==='repeatIntegral'||cardId==='AW_FIELD_INTEGRATE')&&![2,3,4].includes(move.n))throw new Unsupported('Select 2, 3 or 4 integrations.');
   if(card.kind==='interval'&&!integralInterval(cardId,move.interval))throw new Unsupported('積分区間を指定してください');
   if(card.kind==='diffSign'&&![1,-1].includes(move.diffSign))throw new Unsupported('D±1 の符号を選んでください');
   if(card.kind==='scale'&&!SCALES.includes(move.a))throw new Unsupported('倍率aを選んでください');
@@ -375,11 +376,19 @@ export function applyMove(s,move,trace=null) {
     if(trace)trace.result=[own.at(-1)];
     info=`${card.label} を基底に追加`;
   } else if(card.kind==='global') {
-    const transformed=own.map(e=>simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e)));
+    const fieldOffering=id.startsWith('AW_FIELD_');
+    let affected=0;const skipped=[];
+    const transformed=own.map((e,i)=>{
+      if(!fieldOffering)return simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e));
+      try{const out=simplify(id==='AW_FIELD_LIMIT'?opSingle(move.limitType,e,move,null):id==='AW_FIELD_INF'?infiniteIntegral(e):opSingle('AW_INTEGRATE',e,move,null));checkComplexity(out,e);if(JSON.stringify(out)!==JSON.stringify(e))affected++;return out;}
+      catch(error){if(!(error instanceof Unsupported||error instanceof RangeError))throw error;skipped.push(i);return e;}
+    });
+    if(fieldOffering&&!affected)throw new Unsupported('全体演算で変化する確定済み基底がありません');
+    if(trace&&fieldOffering){trace.skipped=skipped;trace.affected=affected;}
     own.splice(0,own.length,...transformed);
     for(let i=0;i<transformed.length;i++)checkComplexity(transformed[i],s.boards[move.owner][i]);
     if(trace)trace.result=transformed;
-    info=`場全体を${id==='DELTA'?'2階':'1階'}微分`;
+    info=fieldOffering?`${card.label}：${affected}個変換、${skipped.length}個未確定`:`場全体を${id==='DELTA'?'2階':'1階'}微分`;
   } else {
     const logText=e=>{const t=display(e);return t.length>180?t.slice(0,177)+'…':t;};
     const before=logText(own[move.target]);
@@ -449,7 +458,12 @@ export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=fals
    // The effect is independent of the physical material; COM keeps useful cards.
    const materials=s.hands[s.turn].map((id,i)=>({id,i})).sort((a,b)=>Number(LIMIT_CARDS.includes(a.id))-Number(LIMIT_CARDS.includes(b.id))||Number(a.id!=='ZERO')-Number(b.id!=='ZERO'));
    const cardIndex=materials[0].i,offering=awakenings(s,s.turn)[0];
-   offeringSearch:for(const owner of [1-s.turn,s.turn])for(let target=0;target<s.boards[owner].length;target++)for(const offeringOp of OFFERINGS){
+   // Global offerings first so even the bounded COM search sees them.
+   if(s.pending?.phase!=='chain')for(const owner of [1-s.turn,s.turn])for(const offeringOp of ['AW_FIELD_LIMIT','AW_FIELD_INF','AW_FIELD_INTEGRATE']){
+    const opts=offeringOp==='AW_FIELD_LIMIT'?LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({limitType,side})):[{limitType}]):offeringOp==='AW_FIELD_INTEGRATE'?[2,3,4].map(n=>({n})):[{}];
+    for(const opt of opts){if(shouldStop?.())return moves;const move={cardIndex,owner,target:null,offering,offeringOp,...opt},r=preview(s,move);if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;}
+   }
+   offeringSearch:for(const owner of [1-s.turn,s.turn])for(let target=0;target<s.boards[owner].length;target++)for(const offeringOp of OFFERINGS.filter(id=>!id.startsWith('AW_FIELD_'))){
     if(s.pending?.phase==='chain'&&(owner!==s.pending.owner||target!==s.pending.target))continue;
     const opts=offeringOp==='LIM_ZERO'?['two','plus','minus'].map(side=>({side})):offeringOp==='AW_INTEGRATE'?[2,3,4].map(n=>({n})):[{}];
     for(const opt of opts){if(shouldStop?.())return moves;const move={cardIndex,owner,target,offering,offeringOp,...opt},r=preview(s,move);if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;if(moves.length>=Math.max(8,Math.min(32,Math.floor(limit/2))))break offeringSearch;}
@@ -795,6 +809,12 @@ function researchMove(s){
 }
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
  if(s.finished||!s.hands[s.turn].length)return s.pending?{pass:true}:null;
+ // A guaranteed victory from a held awakening outranks pursuing another goal.
+ if(awakenings(s,s.turn).length&&s.pending?.phase!=='chain'){
+  const offering=awakenings(s,s.turn)[0],owner=1-s.turn;
+  const opts=[{offeringOp:'AW_FIELD_INF'},...LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({offeringOp:'AW_FIELD_LIMIT',limitType,side})):[{offeringOp:'AW_FIELD_LIMIT',limitType}])];
+  for(const opt of opts){const m={cardIndex:0,owner,target:null,offering,...opt},p=preview(s,m);if(p.ok&&p.state.finished&&p.state.winner===s.turn){onProgress?.(m);return m;}}
+ }
  const research=researchMove(s);if(research){onProgress?.(research);return research;}
  const cfg=STRATEGY[s.difficulty]||STRATEGY.normal,seed=publicSeed(s),actor=s.turn,random=seeded(seed^0x5e4a8712);
  const duration=timeMs??cfg.ms,start=now(),deadline=start+duration,limit=workBudget??cfg.budget;let work=0,ceiling=limit,phaseDeadline=deadline;

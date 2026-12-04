@@ -1,5 +1,5 @@
 // Presentation-only AST projections. Only omit complete additive terms.
-import {toLatex} from './latex.js?v=0.53';
+import {toLatex} from './latex.js?v=0.58';
 import {orderedTerms} from './normalization.js?v=0.49';
 import {inscription} from './sigil.js?v=0.28';
 const omitted=Object.freeze({t:'preview'});
@@ -28,12 +28,19 @@ export function previewVariants(e){
   }
  }
  const variants=[],seen=new Set();
+ const multiline=v=>{
+  if(v.t!=='complex'||v.re.t==='n'&&v.re.v===0)return null;
+  const re=toLatex(v.re),im=toLatex({...v,re:{t:'n',v:0}});
+  return '\\begin{gathered}'+re+'\\\\'+(im.startsWith('-')?'':'+')+im+'\\end{gathered}';
+ };
+ const fullLines=multiline(e);if(fullLines){seen.add(fullLines);variants.push({latex:fullLines,text:inscription(e,1000),complete:true});}
  for(const breadth of [4,3,2,1]){
   const partial=project(e,breadth);
   const latex=toLatex(partial);
   if(!latex.includes('\\cdots')||seen.has(latex))continue;
   seen.add(latex);
   variants.push({latex:'\\displaystyle '+latex,text:inscription(partial,1000)});
+  const lines=multiline(partial);if(lines&&!seen.has(lines)){seen.add(lines);variants.push({latex:lines,text:inscription(partial,1000)});}
  }
  return variants;
 }

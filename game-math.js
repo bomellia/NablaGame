@@ -208,6 +208,24 @@ export function integrate(e,C=0){
  }
  return R.integrate(e,C);
 }
+// Limit of repeated zero-constant antiderivatives. Certify only families
+// with a known primitive recurrence; do not approximate by a finite n.
+export function infiniteIntegral(e){
+ e=simplify(e);
+ if(isC(e))return complex(infiniteIntegral(e.re),infiniteIntegral(e.im));
+ if(e.t==='a')return plus(...e.v.map(infiniteIntegral));
+ if(e.t==='n'||e.t==='x'||e.t==='p'&&e.b.t==='x'&&e.e>=0&&Number.isInteger(e.e))return Z();
+ const [c,b]=scalar(e);
+ if(c!==1)return times(n(c),infiniteIntegral(b));
+ if(b.t==='f'&&['exp','sin','cos'].includes(b.f)){
+  // A linear phase has constant derivative. Successive primitives shrink
+  // geometrically iff |slope| > 1; exp(x) is a fixed point.
+  const d=R.simplify(R.derivative(b.arg));
+  if(d.t==='n'&&Math.abs(d.v)>1)return Z();
+  if(b.f==='exp'&&d.t==='n'&&d.v===1)return b;
+ }
+ fail('無限回積分の極限を確定できません');
+}
 export function inverse(e){if(isC(e))fail('複素数値関数の逆関数は未対応です');return R.inverse(e);}
 export function substituteNegX(e){return isC(e)?complex(R.substituteNegX(e.re),R.substituteNegX(e.im)):R.substituteNegX(e);}
 export function expressionSize(e){return isC(e)?1+R.expressionSize(e.re)+R.expressionSize(e.im):R.expressionSize(e);}
