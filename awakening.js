@@ -1,5 +1,5 @@
-import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.51';
-import {x,constant as n,fn,pow,mul,div,compose,simplify,complex} from './game-math.js?v=0.51';
+import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.53';
+import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.53';
 export {ACHIEVEMENTS};
 export const AWAKENING_CAP=2;
 export const OFFERINGS=['LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF','AW_INTEGRATE','AW_RE','AW_IM'];

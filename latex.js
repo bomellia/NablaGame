@@ -110,6 +110,7 @@ export function toLatex(e){
  }
 }
 const labels={
+ POWER:'\\square^a',AFFINE:'x\\mapsto ax+b',INTEGRAL:'\\int',LIMIT:'\\lim',SIGMA:'\\sum',EVAL:'f(a)',CONST_ADD:'+C',CONST_MUL:'a\\square',
  COMPLEX_OP:'\\mathbb C',PATH_INT:'\\int_C',RESEARCH:'\\mathcal R',AW_INTEGRATE:'\\int^n',AW_RE:'\\operatorname{Re}',AW_IM:'\\operatorname{Im}',
  C_LINEAR:"x+i",
  C_QUAD:"x^2+ix",

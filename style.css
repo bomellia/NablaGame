@@ -240,3 +240,22 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:700px){.field.has-awakened{grid-template-columns:40px minmax(0,1fr)}}
 
 .awakened-equation{display:grid;place-items:center;gap:1px;font-size:clamp(5px,1.25vw,9px)}.awakened-equation>span{max-width:100%;white-space:nowrap}.inspect-awakened .awakened-equation{font-size:16px}.awakened-art{animation:awakened-light .5s ease-out}@keyframes awakened-light{from{opacity:.6;filter:drop-shadow(0 0 5px #e5c26b)}to{opacity:1;filter:none}}@media(prefers-reduced-motion:reduce){.awakened-art{animation:none}}
+
+/* Awakening route graph: goal roots and multiple independently scrollable paths. */
+#routes-dialog .dialog-body{max-height:70dvh;overflow-y:auto;overscroll-behavior:contain}
+.route-intro{font-size:12px;line-height:1.7;color:var(--paper);opacity:.8;margin:0 0 12px}
+.route-goal{border:1px solid var(--line);margin:0 0 8px;padding:10px;min-width:0}
+.route-goal>summary{cursor:pointer;color:var(--gold);font-size:13px;line-height:1.5}
+.route-goal summary small{display:block;color:var(--paper);opacity:.7;font-size:11px;margin:3px 0}
+.route-goal-equation{padding:5px 0;text-align:center;color:var(--paper);overflow-x:auto;font-size:14px}
+.route-path{margin:10px 0;padding:8px;border-top:1px solid var(--line);text-align:center}
+.route-summary,.route-missing{font-size:11px;line-height:1.5;margin-bottom:8px;color:var(--paper)}
+.route-missing{color:#d9ac79}
+.route-node{border:1px solid var(--line);padding:9px 5px;margin:0 auto;max-width:100%;width:fit-content;min-width:60%;color:var(--paper);overflow-x:auto;font-size:15px}
+.route-node small{display:block;color:#a4c6ab;font-size:11px;margin-top:5px}
+.route-node.route-current{border-color:#80b295;background:#213b2b}
+.route-node.route-root{border-color:var(--gold);background:#393020;color:var(--gold)}
+.route-edge{padding:5px 0;color:#b9a17c;font-size:11px;overflow-wrap:anywhere}
+.route-alternative{border-top:1px solid var(--line);padding-top:6px;margin-top:8px}
+.route-alternative>summary{cursor:pointer;color:var(--paper);font-size:12px}
+@media(max-width:360px){.header-actions{gap:2px}.header-actions .ghost{width:25px}.brand-name{font-size:10px}}

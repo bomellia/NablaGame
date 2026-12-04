@@ -46,14 +46,16 @@ export function routeLabel(step){
  if(id==='AFFINE')return 'x → '+o.a+'x'+(o.b>=0?'+':'')+o.b;
  if(id==='CONST_MUL')return '× '+o.a;
  if(id==='SIGMA')return SIGMA_MODES.find(v=>v[0]===o.sigma)?.[1]||'Σ';
- if(id==='INTEGRAL')return INTEGRAL_MODES.find(v=>v[0]===o.integral)?.[1]||'∫';
+ if(id==='INTEGRAL')return '∫ '+(INTEGRAL_MODES.find(v=>v[0]===o.integral)?.[1]||'')+(o.integral==='indef'?' · C='+o.C:'');
+ if(id==='LIMIT')return 'lim '+o.limitType;
+ if(id==='CONST_ADD')return '+ '+o.C;
  if(id==='EVAL')return 'x = '+(o.point===.5?'1/2':o.point);
  return (CARD_MAP[id]?.label||id)+(step.material?' · '+CARD_MAP[step.material].label:'');
 }
 function requirements(steps,board,hand){
  const left=[...hand],missing=[];
  for(const step of steps){
-  for(const id of [step.id,...(step.material&&!board.some(e=>routeEqual(e,fromCard(step.material)))||step.id==='COMPOSE'&&step.material?[step.material]:[])]){
+  for(const id of [step.id,...(step.material&&(step.id==='COMPOSE'||!board.some(e=>routeEqual(e,fromCard(step.material))))?[step.material]:[])]){
    const i=left.indexOf(id);if(i>=0)left.splice(i,1);else missing.push(id);
   }
  }
@@ -64,7 +66,7 @@ export function routeCandidates(s,actor=s.turn){
  AWAKENING_ROUTES.forEach((r,pathIndex)=>{
   let matched=-1,target=-1,sourceCard=null;
   for(let j=0;j<r.steps.length;j++){
-   const t=board.findIndex(e=>routeEqual(e,r.steps[j].from));if(t>=0){matched=j;target=t;}
+   const t=board.findIndex((e,i)=>(s.pending?.phase!=='chain'||s.pending.owner===actor&&s.pending.target===i)&&routeEqual(e,r.steps[j].from));if(t>=0){matched=j;target=t;}
   }
   if(matched<0&&!s.pending&&board.length<4){
    for(let j=0;j<r.steps.length;j++){

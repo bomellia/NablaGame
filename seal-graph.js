@@ -11,7 +11,7 @@ const functions={
  asin:Math.asin,acos:Math.acos,atan:Math.atan,asinh:Math.asinh,acosh:Math.acosh,atanh:Math.atanh,
  erf
 };
-import {specialGraph,specialNames} from './special-values.js?v=0.51';
+import {specialGraph,specialNames} from './special-values.js?v=0.53';
 function compile(e,budget,depth=0){
  if(!e||typeof e!=='object'||--budget.left<0||depth>40)return null;
  const child=z=>compile(z,budget,depth+1);

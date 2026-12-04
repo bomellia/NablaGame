@@ -1,9 +1,9 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.51';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.53';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.51';
-import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.51';
-import {ACHIEVEMENTS,AWAKENING_CAP,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.51';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.53';
+import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.53';
+import {ACHIEVEMENTS,AWAKENING_CAP,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.53';
 import {routeCandidates,routeLabel} from './awakening-routes.js?v=0.53';
 export {ACHIEVEMENTS,OFFERINGS,routeLabel};
 export function moveCard(s,move){
@@ -764,7 +764,7 @@ export function awakeningRoutes(s,actor=s.turn){
  for(const r of rows){
   if(!r.move||r.achieved||s.boards[actor].length<2){r.legal=false;continue;}
   const p=preview(s,r.move);
-  r.legal=p.ok&&!p.state.finished&&(r.remaining===1?p.effect?.awakening===r.goal:p.state.boards[actor].length>=s.boards[actor].length);
+  r.legal=p.ok&&!p.state.finished&&(r.remaining===1?p.effect?.awakening===r.goal:p.state.boards[actor].length>=s.boards[actor].length&&p.state.boards[actor].some(e=>JSON.stringify(simplify(e))===JSON.stringify(r.sourceCard?r.steps[r.matched].from:r.steps[r.matched].to)));
   if(r.legal&&r.remaining>1&&r.move.target!=null&&r.missing.length===0){
    const chain={...r.move,continue:true};if(preview(s,chain).ok)r.chain=chain;
   }
