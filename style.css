@@ -224,23 +224,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .card.complex-card{box-shadow:inset 0 0 0 3px #9b729a33}
 
 /* Awakenings are invulnerable records, separate from ordinary basis slots. */
-.field.has-awakened{display:grid;grid-template-columns:55px minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(48px,34%);gap:2px}
-.has-awakened .field-head{grid-column:1;grid-row:1/3}.has-awakened .bases{grid-column:2;grid-row:1}
-.awakened-strip{grid-column:2;grid-row:2;min-height:0;display:flex;justify-content:center;gap:8px;border-top:1px solid #bfa45c55;padding:2px}
-.awakened-seal{height:100%;aspect-ratio:1;min-width:0;padding:0;border:0;background:none;color:#efd17b;position:relative;max-width:100px}
-.awakened-seal.selected{outline:1px solid #f5d984;background:#ebc56122}
-.awakened-art{position:relative;display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;color:#efd17b}
-.awakened-art svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:.8}
-.awakened-art svg path{opacity:.25}
-.awakened-inscription{position:relative;display:grid;gap:3px;place-items:center;width:80%;text-align:center;line-height:1.05}
-.awakened-name{font:clamp(6px,1.4vw,10px)/1.05 var(--rune);overflow-wrap:anywhere;color:#f1ce79}
-.awakened-equation{font-size:clamp(6px,1.55vw,10px);color:#ffe8ad;max-width:100%;overflow:hidden}
-.inspect-awakened{width:min(80vw,300px);margin:auto}.inspect-awakened .awakened-name{font-size:18px}.inspect-awakened .awakened-equation{font-size:16px}
-.awakening-result{height:54px;width:54px}.ritual-seal .awakened-art{width:100%;height:100%}
-@media(max-width:700px){.field.has-awakened{grid-template-columns:40px minmax(0,1fr)}}
-
-.awakened-equation{display:grid;place-items:center;gap:1px;font-size:clamp(5px,1.25vw,9px)}.awakened-equation>span{max-width:100%;white-space:nowrap}.inspect-awakened .awakened-equation{font-size:16px}.awakened-art{animation:awakened-light .5s ease-out}@keyframes awakened-light{from{opacity:.6;filter:drop-shadow(0 0 5px #e5c26b)}to{opacity:1;filter:none}}@media(prefers-reduced-motion:reduce){.awakened-art{animation:none}}
-
 /* Awakening route graph: goal roots and multiple independently scrollable paths. */
 #routes-dialog .dialog-body{max-height:70dvh;overflow-y:auto;overscroll-behavior:contain}
 .route-intro{font-size:12px;line-height:1.7;color:var(--paper);opacity:.8;margin:0 0 12px}
@@ -260,10 +243,53 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .route-alternative>summary{cursor:pointer;color:var(--paper);font-size:12px}
 @media(max-width:360px){.header-actions{gap:2px}.header-actions .ghost{width:25px}.brand-name{font-size:10px}}
 
-/* v0.54: awakened seals share the ordinary field grid; rank stays separate. */
-.bases .basis.awakened-seal{color:#efd17b;aspect-ratio:auto;max-width:152px;max-height:174px;background:transparent;border:1px solid transparent;padding:2px 3px 1px}
-.bases .basis.awakened-seal .awakened-art{width:100%;height:100%;max-width:100%;max-height:100%;aspect-ratio:1}
-.bases .basis.awakened-seal .awakened-caption{color:#efd17b;font-size:clamp(8px,1.5vw,12px);text-align:center}
+
+/* v0.55: identical field geometry for both seal types. No separate aspect ratio,
+   width, height or padding on awakened slots. SVGs share viewBox -84..84. */
+.bases .basis.awakened-seal{color:#efd17b}
+.bases .basis.awakened-seal .awakened-caption{color:#efd17b}
 .bases .basis.awakened-seal.selected,.bases .basis.awakened-seal.com-target{border-color:#efd17b;background:#ebc56116;outline:none;box-shadow:inset 0 0 9px #ebc56133}
 .dimension .slot-count{color:#d7bf91;letter-spacing:0;white-space:nowrap}
-@media(max-width:700px){.bases .basis.awakened-seal{max-width:120px;padding-inline:1px}.dimension .slot-count{font-size:6px}}
+.awakened-art{display:block;width:100%;height:100%;max-width:100%;max-height:100%;color:var(--aw-accent,#efd17b)}
+.awakened-art .aw-ring,.awakened-art .aw-geometry,.awakened-art .aw-guide,.awakened-art .aw-ornament{fill:none;stroke:currentColor;stroke-width:.8;vector-effect:non-scaling-stroke}
+.awakened-art .aw-outer{stroke-width:1.35}
+.awakened-art .aw-guide{opacity:.45;stroke-dasharray:1.5 2.5}
+.awakened-art .aw-geometry{opacity:.72}
+.awakened-art .aw-dot{fill:currentColor}
+.awakened-art .awakened-inscription{box-sizing:border-box;width:108px;height:78px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:2px;text-align:center;color:var(--aw-accent,#efd17b);overflow:hidden;font-family:Georgia,serif}
+.awakened-art .awakened-name{font:8px/1.1 var(--rune);letter-spacing:.1px;max-width:100%;overflow-wrap:anywhere}
+.awakened-art .awakened-equation{display:flex;flex-direction:column;gap:2px;align-items:center;font-size:9px;line-height:1.2;color:#fff0c7;max-width:100%}
+.awakened-art .aw-eq-line{white-space:nowrap;max-width:104px}
+.inspect-awakened{width:min(80vw,300px);aspect-ratio:1;margin:auto}
+.awakening-result{width:54px;height:54px}
+@media(max-width:700px){.dimension .slot-count{font-size:6px}}
+/* The committed awakening is a single independent, non-blocking cinematic.
+   Preview and repeated DOM renders never replay it. */
+.awakening-cue[hidden]{display:none}
+.awakening-cue{position:fixed;inset:0;z-index:60;display:grid;place-items:center;pointer-events:none}
+.aw-cue-card{width:min(84vw,340px);box-sizing:border-box;padding:14px 12px 18px;text-align:center;color:#f7df9e;background:radial-gradient(ellipse at center,#332917ed,#15120ef5 76%);border:1px solid #c7a45e;border-radius:3px;box-shadow:0 0 32px #d4b86c44;animation:aw-cue-life 1.7s both}
+.aw-cue-heading{font:13px var(--rune);letter-spacing:.18em}
+.aw-cue-stage{width:min(53vw,200px);aspect-ratio:1;position:relative;margin:7px auto}
+.aw-cue-before,.aw-cue-after,.aw-cue-wave{position:absolute;inset:0}
+.aw-cue-before{color:#a4c8bb;animation:aw-transmute-old 1.3s both}
+.aw-cue-after{animation:aw-transmute-new 1.3s both}
+.aw-cue-wave{border:1px solid #efd17b;border-radius:50%;animation:aw-transmute-wave 1.1s both}
+.aw-cue-name{font:14px var(--rune);color:#f1ce79;overflow-wrap:anywhere}
+.aw-cue-equation{margin-top:8px;font-size:clamp(14px,4vw,20px);overflow:hidden}
+@keyframes aw-cue-life{0%{opacity:0;transform:scale(.96)}12%,83%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes aw-transmute-old{0%,12%{opacity:1;transform:none}46%,100%{opacity:0;transform:rotate(32deg) scale(.78);filter:brightness(2)}}
+@keyframes aw-transmute-new{0%,32%{opacity:0;transform:rotate(-24deg) scale(.82)}70%,100%{opacity:1;transform:none}}
+@keyframes aw-transmute-wave{0%,20%{opacity:0;transform:scale(.45)}45%{opacity:.85}100%{opacity:0;transform:scale(1.18)}}
+@media(prefers-reduced-motion:reduce){.aw-cue-card,.aw-cue-after{animation:none!important}.aw-cue-before,.aw-cue-wave{display:none}}
+/* Hint choices deliberately require a second confirmation in the normal panel. */
+#hint-dialog .dialog-body{max-height:70dvh;overflow:auto}
+#hint-body h3{font-size:13px;color:var(--gold);margin:12px 0 6px}
+#hint-body p,#hint-body small{font-size:12px;line-height:1.55}
+#hint-body small{display:block;color:var(--paper);opacity:.8}
+.hint-pick{display:block;width:100%;padding:9px 6px;border:1px solid #a88b57;color:var(--paper);background:#30271e;text-align:center;margin:7px 0;overflow-wrap:anywhere}
+.hint-goal{border:1px solid var(--line);padding:9px;margin:8px 0}
+.hint-goal-title{font:12px var(--rune);color:var(--gold)}
+.hint-goal-equation,.hint-route-line{font-size:14px;text-align:center;padding:7px 0;overflow:auto}
+.hint-route-line span{color:var(--gold)}
+.hint-note{opacity:.75}
+.hint-unavailable{color:#d9ac79!important}
