@@ -1,7 +1,7 @@
 import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.54';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.54';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog} from './game-math.js?v=0.57';
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.54';
 import {ACHIEVEMENTS,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.54';
 import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.54';
@@ -287,7 +287,7 @@ function opSingle(id,basis,move,partner) {
       return div(numerator,denominator);
     }
     case 'SQRT':return fn('sqrt',basis);
-    case 'LOG':return fn('log',basis);
+    case 'LOG':return gameLog(basis);
     case 'INT_HALF':case 'INT_ALL':return advancedOperation(id,basis,move.interval);
     case 'EXP_OP':case 'SQUARE':case 'LAPLACE':return advancedOperation(id,basis);
     case 'INVERSE':return inverse(basis);

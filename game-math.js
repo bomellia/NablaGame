@@ -120,6 +120,33 @@ export function fn(name,e){
  if(name==='log'&&sign(e)===-1)return complex(F('log',times(n(-1),e)),n(Math.PI));
  return R.fn(name,e);
 }
+// LOG-card convention: use a certified continuous logarithm for Euler forms.
+// This is a logarithm branch along the parametrized curve, not the principal
+// logarithm on the entire complex plane. Keep fn('log',...) unchanged for
+// principal powers, argument extraction and every other complex operation.
+function trigFactor(e,name){
+ const factors=e.t==='m'?e.v:[e],hits=factors.filter(t=>t.t==='f'&&t.f===name);
+ if(hits.length!==1)return null;
+ const rest=factors.filter(t=>t!==hits[0]);
+ return {phase:hits[0].arg,amplitude:rest.length?times(...rest):O()};
+}
+function strictlyPositiveAmplitude(e){
+ if(e.t==='n')return e.v>0;
+ if(e.t==='f'&&e.f==='exp')return true;
+ if(e.t==='m')return e.v.every(strictlyPositiveAmplitude);
+ return false;
+}
+export function gameLog(e){
+ e=simplify(e);
+ if(isC(e)){
+  const a=trigFactor(e.re,'cos'),b=trigFactor(e.im,'sin');
+  if(a&&b&&equal(a.phase,b.phase)&&strictlyPositiveAmplitude(a.amplitude)){
+   const orientation=equal(a.amplitude,b.amplitude)?1:equal(times(n(-1),a.amplitude),b.amplitude)?-1:0;
+   if(orientation)return complex(F('log',a.amplitude),times(n(orientation),a.phase));
+  }
+ }
+ return fn('log',e);
+}
 export function fromCard(id){
  const x=X();
  switch(id){

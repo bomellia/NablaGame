@@ -51,7 +51,7 @@ export const CARDS = [
   {id:'LIMINF',label:'lim inf',kind:'single',count:0,description:'x→+∞ の下極限'},
   {id:'SQRT',label:'√',kind:'single',count:0,description:'平方根を取る'},
   {id:'INVERSE',label:'f⁻¹',kind:'single',count:6,description:'実数の主枝で逆関数を取る'},
-  {id:'LOG',label:'log',kind:'single',count:3,description:'自然対数を取る'},
+  {id:'LOG',label:'log',kind:'single',count:3,description:'自然対数を取る。オイラー形では連続な対数の枝を採用'},
   {id:'EXP_OP',label:'exp',kind:'single',count:2,description:'指数化（結果確定時のみ）'},
   {id:'SQUARE',label:'□²',kind:'single',count:0,description:'二乗（結果確定時のみ）'},
   {id:'INT_HALF',label:'∫ₐᵇ',kind:'interval',count:0,description:'片側積分：区間を選択（収束と結果が確定する場合のみ）'},
