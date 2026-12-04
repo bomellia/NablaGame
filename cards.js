@@ -4,9 +4,9 @@
 export const CARDS = [
   {id:'POWER',label:'□ᵃ',kind:'power',count:6,description:'指数 a を選び f(x)^a を作る'},
   {id:'AFFINE',label:'ax+b',kind:'affine',count:5,description:'x を ax+b に置換'},
-  {id:'INTEGRAL',label:'∫',kind:'integral',count:11,description:'不定・定・重み付き・経路積分（対応式のみ）'},
-  {id:'LIMIT',label:'lim',kind:'limit',count:6,description:'極限点・方向を選ぶ'},
-  {id:'SIGMA',label:'Σ',kind:'sigma',count:5,description:'通常・交代、または n⁻ˣ 重み付き級数（自分の場）'},
+  {id:'INTEGRAL',label:'∫',kind:'integral',count:0,description:'不定・定・重み付き・経路積分（対応式のみ）'},
+  {id:'LIMIT',label:'lim',kind:'limit',count:0,description:'極限点・方向を選ぶ'},
+  {id:'SIGMA',label:'Σ',kind:'sigma',count:0,description:'通常・交代、または n⁻ˣ 重み付き級数（自分の場）'},
   {id:'EVAL',label:'f(a)',kind:'evaluate',count:4,description:'自分の場で値を代入（確定結果のみ）'},
   {id:'CONST_ADD',label:'+C',kind:'constant',count:3,description:'f(x)+C'},
   {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)'},
@@ -71,6 +71,43 @@ export const CARDS = [
   {id:'PLUS_C',label:'+C',kind:'constant',count:0,expansion:true,description:'指定した基底に定数Cを加える（独自カード）'},
   {id:'REFLECT',label:'x↦−x',kind:'single',count:0,expansion:true,description:'f(x)をf(−x)へ変換する（独自カード）'}
 ];
+// Fixed forms are physical cards; the three legacy generic cards are migration-only.
+const splitSpecs=[
+ ['LIMIT','PLUS','lim +∞','\\lim_{x\\to+\\infty}',{limitType:'LIM_PLUS'}],
+ ['LIMIT','MINUS','lim −∞','\\lim_{x\\to-\\infty}',{limitType:'LIM_MINUS'}],
+ ['LIMIT','ZERO','lim 0','\\lim_{x\\to0}',{limitType:'LIM_ZERO',side:'two'}],
+ ['LIMIT','ZERO_PLUS','lim 0⁺','\\lim_{x\\to0^+}',{limitType:'LIM_ZERO',side:'plus'}],
+ ['LIMIT','ZERO_MINUS','lim 0⁻','\\lim_{x\\to0^-}',{limitType:'LIM_ZERO',side:'minus'}],
+ ['LIMIT','SUP','lim sup','\\limsup_{x\\to\\infty}',{limitType:'LIMSUP'}],
+ ['LIMIT','INF','lim inf','\\liminf_{x\\to\\infty}',{limitType:'LIMINF'}],
+ ['INTEGRAL','INDEF','∫ dx','\\int\\!dx',{integral:'indef'},2],
+ ['INTEGRAL','ZERO_PLUS','∫₀∞','\\int_0^\\infty',{integral:'zeroPlus'}],
+ ['INTEGRAL','MINUS_ZERO','∫−∞₀','\\int_{-\\infty}^0',{integral:'minusZero'}],
+ ['INTEGRAL','ONE_PLUS','∫₁∞','\\int_1^\\infty',{integral:'onePlus'}],
+ ['INTEGRAL','X_PLUS','∫ₓ∞','\\int_x^\\infty',{integral:'xPlus'}],
+ ['INTEGRAL','MINUS_X','∫−∞ˣ','\\int_{-\\infty}^x',{integral:'minusX'}],
+ ['INTEGRAL','ALL','∫−∞∞','\\int_{-\\infty}^{\\infty}',{integral:'all'}],
+ ['INTEGRAL','SYMMETRIC','∫−xˣ','\\int_{-x}^{x}',{integral:'symmetricX'}],
+ ['INTEGRAL','MELLIN','∫₀∞ tˣ⁻¹','\\int_0^\\infty t^{x-1}f(t)\\,dt',{integral:'weightedInfinite'}],
+ ['INTEGRAL','BETA','∫₀¹ tˣ⁻¹','\\int_0^1 t^{x-1}f(t)\\,dt',{integral:'weightedUnit'}],
+ ['INTEGRAL','LAPLACE','ℒ','\\mathcal L',{integral:'laplace'}],
+ ['INTEGRAL','LINE_REAL','∫ 0→x','\\int_0^x f(z)\\,dz',{integral:'lineReal'}],
+ ['INTEGRAL','LINE_IMAG','∫ 0→ix','\\int_0^{ix} f(z)\\,dz',{integral:'lineImag'}],
+ ['INTEGRAL','LINE_DIAG','∫ 0→(1+i)x','\\int_0^{(1+i)x} f(z)\\,dz',{integral:'lineDiag'}],
+ ['INTEGRAL','CIRCLE_HALF','∮ r=½','\\oint_{|z|=1/2}',{integral:'circleHalf'}],
+ ['INTEGRAL','CIRCLE_ONE','∮ r=1','\\oint_{|z|=1}',{integral:'circleOne'}],
+ ['INTEGRAL','CIRCLE_TWO','∮ r=2','\\oint_{|z|=2}',{integral:'circleTwo'}],
+ ['SIGMA','SUM','Σ','\\sum f(n)',{sigma:'sum'}],
+ ['SIGMA','ALT','Σ±','\\sum(-1)^{n-1}f(n)',{sigma:'alternating'}],
+ ['SIGMA','WEIGHT','Σ /nˣ','\\sum\\frac{f(n)}{n^x}',{sigma:'weighted'}],
+ ['SIGMA','WEIGHT_ALT','Σ± /nˣ','\\sum\\frac{(-1)^{n-1}f(n)}{n^x}',{sigma:'weightedAlternating'}],
+ ['SIGMA','POWER','Σ f(n)ˣ','\\sum f(n)^x',{sigma:'powerSum'}],
+ ['SIGMA','POWER_ALT','Σ± f(n)ˣ','\\sum(-1)^{n-1}f(n)^x',{sigma:'powerAlternating'}]
+];
+for(const [base,suffix,label,latex,fixed,count=1] of splitSpecs)CARDS.push({id:base+'_'+suffix,base,kind:base.toLowerCase(),label,latex,fixed,count,description:label+'：演算形式固定'});
+export function fixedCardId(base,opts={}){
+ return CARDS.find(c=>c.base===base&&Object.entries(c.fixed).every(([k,v])=>(opts[k]??(k==='side'?'two':undefined))===v))?.id||base;
+}
 export const CARD_MAP = Object.fromEntries(CARDS.map(card=>[card.id,card]));
 export const CONSTANTS = [-2,-1,0,1,2];
 export const FUNCTION_CARDS = CARDS.filter(c=>c.kind==='function').map(c=>c.id);
@@ -82,7 +119,7 @@ export const MAX_DIMENSION=4;
 export const SCALES=[0.5,2,'i'];
 export const cardPool=id=>CARD_MAP[id]?.kind==='function'?'function':'operator';
 
-export const LIMIT_CARDS=['LIMIT','LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF'];
+export const LIMIT_CARDS=['LIMIT','LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF',...CARDS.filter(c=>c.base==='LIMIT').map(c=>c.id)];
 
 export const INTEGRAL_INTERVALS=Object.freeze({
  INT_HALF:Object.freeze([

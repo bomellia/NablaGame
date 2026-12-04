@@ -1,3 +1,5 @@
+import {CARD_MAP} from './cards.js?v=0.59';
+import {virtualCards} from './awakening.js?v=0.59';
 import {latexNumber} from './number-format.js?v=0.15';
 import {orderedTerms} from './normalization.js?v=0.49';
 /** Pure AST-to-LaTeX presentation layer. This module never changes game math. */
@@ -134,7 +136,7 @@ const labels={
  SQRT:'\\sqrt{\\phantom{x}}',INVERSE:'f^{-1}',LOG:'\\ln',
  PLUS_C:'+C',REFLECT:'x\\mapsto-x'
 };
-export const cardLatex=id=>labels[id]||'\\text{?}';
+export const cardLatex=id=>CARD_MAP[id]?.latex||virtualCards[id]?.latex||labels[id]||'\\text{?}';
 export function mathMarkup(latex,fallback=''){
  // All produced LaTeX originates in this module from known AST node kinds.
  // KaTeX sanitizes the markup; when the CDN is unavailable show readable text.

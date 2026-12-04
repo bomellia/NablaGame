@@ -1,10 +1,24 @@
 import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.54';
-import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.54';
+import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.59';
 export {ACHIEVEMENTS};
 // Compatibility export: the only cap is now the shared four-slot field.
 export const AWAKENING_CAP=4;
-export const OFFERINGS=['AW_FIELD_LIMIT','AW_FIELD_INF','AW_FIELD_INTEGRATE','LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF','AW_INTEGRATE','AW_RE','AW_IM'];
-export const virtualCards={AW_FIELD_LIMIT:{id:'AW_FIELD_LIMIT',label:'FIELD lim',kind:'global'},AW_FIELD_INF:{id:'AW_FIELD_INF',label:'FIELD ∫∞',kind:'global'},AW_FIELD_INTEGRATE:{id:'AW_FIELD_INTEGRATE',label:'FIELD ∫ⁿ',kind:'global'},AW_INTEGRATE:{id:'AW_INTEGRATE',label:'∫ⁿ',kind:'repeatIntegral'},AW_RE:{id:'AW_RE',label:'Re',kind:'single'},AW_IM:{id:'AW_IM',label:'Im',kind:'single'}};
+export const AWAKENING_EFFECTS=Object.freeze({
+ basel:{op:'AW_BASEL',label:'D∞ FIELD',latex:'\\widehat{D^{\\infty}}',effect:'infiniteDerivative',description:'全体無限回微分'},
+ gaussian:{op:'AW_GAUSS',label:'lim +∞ FIELD',latex:'\\widehat{\\lim}_{x\\to+\\infty}',effect:'limit',limitType:'LIM_PLUS',description:'全体 +∞ 極限'},
+ alternating:{op:'AW_ETA',label:'lim −∞ FIELD',latex:'\\widehat{\\lim}_{x\\to-\\infty}',effect:'limit',limitType:'LIM_MINUS',description:'全体 −∞ 極限'},
+ leibniz:{op:'AW_LEIBNIZ',label:'limsup FIELD',latex:'\\widehat{\\limsup}',effect:'limit',limitType:'LIMSUP',description:'全体上極限'},
+ fresnel:{op:'AW_FRESNEL',label:'liminf FIELD',latex:'\\widehat{\\liminf}',effect:'limit',limitType:'LIMINF',description:'全体下極限'},
+ dirichlet:{op:'AW_DIRICHLET',label:'lim 0 FIELD',latex:'\\widehat{\\lim}_{x\\to0}',effect:'limit',limitType:'LIM_ZERO',description:'全体原点極限'},
+ gammahalf:{op:'AW_GAMMA',label:'D³ FIELD',latex:'\\widehat{D^3}',effect:'derivative',n:3,description:'全体3階微分'},
+ betahalf:{op:'AW_BETA',label:'D⁴ FIELD',latex:'\\widehat{D^4}',effect:'derivative',n:4,description:'全体4階微分'},
+ trivialzero:{op:'AW_ZETA_ZERO',label:'Im FIELD',latex:'\\widehat{\\operatorname{Im}}',effect:'imag',description:'全体虚部抽出'},
+ cauchy:{op:'AW_CAUCHY',label:'Re FIELD',latex:'\\widehat{\\operatorname{Re}}',effect:'real',description:'全体実部抽出'},
+ euler:{op:'AW_EULER',label:'ln FIELD',latex:'\\widehat{\\ln}',effect:'log',description:'全体対数'},
+ sinclimit:{op:'AW_SINC',label:'D²+1 FIELD',latex:'\\widehat{D^2+1}',effect:'oscillator',description:'全体 f″+f'}
+});
+export const OFFERINGS=Object.values(AWAKENING_EFFECTS).map(e=>e.op);
+export const virtualCards=Object.fromEntries(Object.values(AWAKENING_EFFECTS).map(e=>[e.op,{...e,id:e.op,kind:'global'}]));
 const X=x(),eq=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
 const exact=(e,v)=>e?.t==='n'&&Math.abs(e.v-v)<1e-9*Math.max(1,Math.abs(v));
 export function achievementFor(card,before,move,after){

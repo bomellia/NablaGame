@@ -1,13 +1,13 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.54';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.59';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteIntegral} from './game-math.js?v=0.58';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative} from './game-math.js?v=0.59';
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.54';
-import {ACHIEVEMENTS,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.58';
-import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.54';
-export {ACHIEVEMENTS,OFFERINGS,routeLabel};
+import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.59';
+import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.59';
+export {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,routeLabel};
 export function moveCard(s,move){
- return move?.offering!=null?(virtualCards[move.offeringOp]||CARD_MAP[move.offeringOp]):CARD_MAP[s.hands[s.turn][move?.cardIndex]];
+ return move?.offering!=null?virtualCards[AWAKENING_EFFECTS[move.offering]?.op]:CARD_MAP[s.hands[s.turn][move?.cardIndex]];
 }
 const awakenings=(s,p)=>s.awakened?.[p]||[];
 // Occupancy and survival rank are distinct: only ordinary bases determine rank.
@@ -140,17 +140,18 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53){
-    const convert=id=>({
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53||!state.rules59){
+    const oldConvert=id=>({
       SHIFT:'AFFINE',SCALE:'AFFINE',REFLECT:'AFFINE',PLUS_C:'CONST_ADD',
       SQRT:'POWER',SQUARE:'POWER',RECIP:'POWER',
       INTEGRATE:'INTEGRAL',INT_HALF:'INTEGRAL',INT_ALL:'INTEGRAL',PATH_INT:'INTEGRAL',LAPLACE:'INTEGRAL',
       LIM_PLUS:'LIMIT',LIM_MINUS:'LIMIT',LIM_ZERO:'LIMIT',LIMSUP:'LIMIT',LIMINF:'LIMIT',
       DIFF_PM:'DIFF',DIFF2_PLUS:'DIFF',RESEARCH:'SIGMA'
     })[id]||id;
-    state.deck=state.deck.map(convert).filter(id=>CARD_MAP[id]);
+    const assigned=new Map();const convert=id=>{if(CARD_MAP[id]?.base)return id;const base=oldConvert(id),family=Object.values(CARD_MAP).filter(c=>c.base===base);if(!family.length)return base;const choice=family.find(c=>(assigned.get(c.id)||0)<c.count);if(!choice)return base;assigned.set(choice.id,(assigned.get(choice.id)||0)+1);return choice.id;};
     state.hands=state.hands.map(h=>h.map(convert));
     if(state.pending)state.pending.spent=(state.pending.spent||[]).map(convert);
+    state.deck=state.deck.map(convert).filter(id=>CARD_MAP[id]);
     const counts=new Map();for(const id of makeDeck(state.extended!==false))counts.set(id,(counts.get(id)||0)+1);
     const used=new Map(),keep=id=>{const k=used.get(id)||0;if(k>=(counts.get(id)||0))return false;used.set(id,k+1);return true;};
     const pending=state.pending,slots=[];
@@ -165,7 +166,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;state.rules59=true;
   }
   // Old saves may have occupied up to six slots. Preserve ordinary bases and
   // earliest awakened seals; removed seals remain recorded as achievements.
@@ -186,17 +187,18 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   // The hand is random and independent of the chosen problem/kernel.
   // No problem-specific card or awakening is guaranteed.
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,rules59:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
 export function validate(s,move) {
   if(s.finished)throw new Unsupported('対戦は終了しています');
   const actor=s.turn;
-  if(!Number.isInteger(move.cardIndex)||move.cardIndex<0||move.cardIndex>=s.hands[actor].length)throw new Unsupported('カードが選択されていません');
+  if(move.offering==null&&(!Number.isInteger(move.cardIndex)||move.cardIndex<0||move.cardIndex>=s.hands[actor].length))throw new Unsupported('カードが選択されていません');
   const card=moveCard(s,move),cardId=card?.id;
-  if(move.offering!=null&&(!OFFERINGS.includes(move.offeringOp)||!awakenings(s,actor).includes(move.offering)))throw new Unsupported('Select an owned awakened seal.');
+  if(move.offering!=null&&(!AWAKENING_EFFECTS[move.offering]||move.offeringOp!=null&&move.offeringOp!==AWAKENING_EFFECTS[move.offering].op||!awakenings(s,actor).includes(move.offering)))throw new Unsupported('Select an owned awakened seal.');
   if(!card)throw new Unsupported('カードが不正です');
+  if(card.fixed)move={...move,...card.fixed};
   if(['sigma','evaluate'].includes(card.kind)&&move.owner!==actor)throw new Unsupported('級数・代入は自分の場にのみ使用できます');
   if(card.kind==='research'&&move.owner!==actor)throw new Unsupported('研究演算は自分の場にのみ使用できます');
   if(s.pending){
@@ -308,6 +310,18 @@ function opSingle(id,basis,move,partner) {
     default:throw new Unsupported('未対応カードです');
   }
 }
+function awakeningFieldEffect(card,e){
+ switch(card.effect){
+ case 'infiniteDerivative':return infiniteDerivative(e);
+ case 'limit':return opSingle(card.limitType,e,{side:'two'},null);
+ case 'derivative':{let v=e;for(let k=0;k<card.n;k++)v=safeDerivative(v);return v;}
+ case 'imag':return opSingle('AW_IM',e,{},null);
+ case 'real':return opSingle('AW_RE',e,{},null);
+ case 'log':return gameLog(e);
+ case 'oscillator':return add(safeDerivative(safeDerivative(e)),e);
+ default:throw new Unsupported('覚醒能力が不明です');
+ }
+}
 // Preview modifies only the cloned state's deterministic PRNG.
 function nextRandom(state){state.rng=(Math.imul(state.rng>>>0,1664525)+1013904223)>>>0;return state.rng/4294967296;}
 // Weighted draws without replacement; preserve the physical card inventory.
@@ -368,19 +382,20 @@ export function applyMove(s,move,trace=null) {
     ns.turn=1-actor;ns.turns++;finish(ns);return ns;
   }
   const card=validate(s,move), actor=s.turn, id=card.id;
+  if(card.fixed)move={...move,...card.fixed};
   const ns=copy(s), own=ns.boards[move.owner];
-  const used=[move.cardIndex]; let info='',earned=null;
+  const used=move.offering!=null?[]:[move.cardIndex]; let info='',earned=null;
   ns.awakened??=[[],[]];ns.achievements??=[[],[]];
   if(card.kind==='function') {
     own.push(simplify(fromCard(id)));
     if(trace)trace.result=[own.at(-1)];
     info=`${card.label} を基底に追加`;
   } else if(card.kind==='global') {
-    const fieldOffering=id.startsWith('AW_FIELD_');
+    const fieldOffering=move.offering!=null;
     let affected=0;const skipped=[];
     const transformed=own.map((e,i)=>{
       if(!fieldOffering)return simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e));
-      try{const out=simplify(id==='AW_FIELD_LIMIT'?opSingle(move.limitType,e,move,null):id==='AW_FIELD_INF'?infiniteIntegral(e):opSingle('AW_INTEGRATE',e,move,null));checkComplexity(out,e);if(JSON.stringify(out)!==JSON.stringify(e))affected++;return out;}
+      try{const out=simplify(awakeningFieldEffect(card,e));checkComplexity(out,e);if(JSON.stringify(out)!==JSON.stringify(e))affected++;return out;}
       catch(error){if(!(error instanceof Unsupported||error instanceof RangeError))throw error;skipped.push(i);return e;}
     });
     if(fieldOffering&&!affected)throw new Unsupported('全体演算で変化する確定済み基底がありません');
@@ -394,10 +409,10 @@ export function applyMove(s,move,trace=null) {
     const before=logText(own[move.target]);
     const handPartner=card.kind==='binary'||card.kind==='boardBinary'&&move.owner===actor&&Number.isInteger(move.partnerIndex)&&move.partnerIndex>=0;
     const partner=handPartner?fromCard(s.hands[actor][move.partnerIndex]):card.kind==='boardBinary'?own[move.otherTarget]:null;
-    let after=simplify(opSingle(id,own[move.target],move,partner));
+    let after=simplify(opSingle(card.base||id,own[move.target],move,partner));
     if(!after)throw new Unsupported('演算結果を確定できません');
     if(move.owner===actor&&move.offering==null){
-     const achievement=achievementFor(id,own[move.target],move,after);
+     const achievement=achievementFor(card.base||id,own[move.target],move,after);
      if(achievement&&!ns.achievements[actor].includes(achievement)){
       earned=achievement;ns.awakened[actor].push(achievement);ns.achievements[actor].push(achievement);
      }
@@ -431,12 +446,12 @@ export function applyMove(s,move,trace=null) {
   finish(ns);
   const enemyErased=move.owner===1-actor&&ns.boards[move.owner].length<s.boards[move.owner].length;
   if(move.continue){
-    if(ns.finished||erased||!(ns.hands[actor].some(id=>CARD_MAP[id]&&!['function','global'].includes(CARD_MAP[id].kind))||ns.awakened[actor].length&&ns.hands[actor].length))
+    if(ns.finished||erased||!(ns.hands[actor].some(id=>CARD_MAP[id]&&!['function','global'].includes(CARD_MAP[id].kind))))
       throw new Unsupported('この操作からは連続演算できません');
     ns.pending={phase:'chain',owner:move.owner,target:move.target,spent:[...(s.pending?.spent||[]),...spent],chainCount:(s.pending?.chainCount||0)+1};
     return ns;
   }
-  if(!ns.finished&&enemyErased&&(ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')||ns.awakened[actor].length&&ns.hands[actor].length)){
+  if(!ns.finished&&enemyErased&&(ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')||ns.awakened[actor].length)){
     ns.pending={phase:'bonus',bonusCount:(s.pending?.bonusCount||0)+1,spent:[...(s.pending?.spent||[]),...spent]};
     return ns;
   }
@@ -454,20 +469,10 @@ export function preview(s,move) {
 export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=false,shouldStop=null,uniqueCards=false}={}) {
   if(s.finished)return [];
   const moves=[],seenCards=new Set();
-  if(awakenings(s,s.turn).length&&s.hands[s.turn].length){
-   // The effect is independent of the physical material; COM keeps useful cards.
-   const materials=s.hands[s.turn].map((id,i)=>({id,i})).sort((a,b)=>Number(LIMIT_CARDS.includes(a.id))-Number(LIMIT_CARDS.includes(b.id))||Number(a.id!=='ZERO')-Number(b.id!=='ZERO'));
-   const cardIndex=materials[0].i,offering=awakenings(s,s.turn)[0];
-   // Global offerings first so even the bounded COM search sees them.
-   if(s.pending?.phase!=='chain')for(const owner of [1-s.turn,s.turn])for(const offeringOp of ['AW_FIELD_LIMIT','AW_FIELD_INF','AW_FIELD_INTEGRATE']){
-    const opts=offeringOp==='AW_FIELD_LIMIT'?LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({limitType,side})):[{limitType}]):offeringOp==='AW_FIELD_INTEGRATE'?[2,3,4].map(n=>({n})):[{}];
-    for(const opt of opts){if(shouldStop?.())return moves;const move={cardIndex,owner,target:null,offering,offeringOp,...opt},r=preview(s,move);if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;}
-   }
-   offeringSearch:for(const owner of [1-s.turn,s.turn])for(let target=0;target<s.boards[owner].length;target++)for(const offeringOp of OFFERINGS.filter(id=>!id.startsWith('AW_FIELD_'))){
-    if(s.pending?.phase==='chain'&&(owner!==s.pending.owner||target!==s.pending.target))continue;
-    const opts=offeringOp==='LIM_ZERO'?['two','plus','minus'].map(side=>({side})):offeringOp==='AW_INTEGRATE'?[2,3,4].map(n=>({n})):[{}];
-    for(const opt of opts){if(shouldStop?.())return moves;const move={cardIndex,owner,target,offering,offeringOp,...opt},r=preview(s,move);if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;if(moves.length>=Math.max(8,Math.min(32,Math.floor(limit/2))))break offeringSearch;}
-   }
+  if(s.pending?.phase!=='chain')for(const offering of awakenings(s,s.turn))for(const owner of [1-s.turn,s.turn]){
+   if(shouldStop?.())return moves;
+   const move={cardIndex:-1,owner,target:null,offering,offeringOp:AWAKENING_EFFECTS[offering].op},r=preview(s,move);
+   if(r.ok)moves.push({...move,scoreDelta:r.delta,...(includeState?{nextState:r.state}:{})});if(moves.length>=limit)return moves;
   }
   for(let i=0;i<s.hands[s.turn].length;i++) {
     if(shouldStop?.())return moves;
@@ -506,6 +511,7 @@ export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=fals
         if(card.kind==='interval')choices=integralIntervals(card.id).map(z=>({interval:z.id}));
         if(card.kind==='constant')choices=CONSTANTS.filter(c=>!(['PLUS_C','CONST_ADD','SHIFT'].includes(card.id)&&c===0)).map(C=>({C}));
         if(card.kind==='limitZero')choices=['two','plus','minus'].map(side=>({side}));
+        if(card.fixed)choices=card.fixed.integral==='indef'?CONSTANTS.map(C=>({...card.fixed,C})):[card.fixed];
         for(const opts of choices) {
           if(shouldStop?.())return moves;
           const move={cardIndex:i,owner,target,...opts};
@@ -732,7 +738,7 @@ function planTurn(root,ctx,{width=3,depth=4,plans=4,rootSearch=false,allowSwap=t
       if(rootSearch&&p.state.boards[1-actor].length===1&&move.owner===1-actor){
        const h=p.state.hands[actor];
        for(let j=0;j<h.length&&!ctx.stop();j++){
-        const id=h[j];let opts=id==='LIMIT'?LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({limitType,side})):[{limitType}]):LIMIT_CARDS.includes(id)?(id==='LIM_ZERO'?[{side:'two'},{side:'plus'},{side:'minus'}]:[{}]):id==='DIFF_PM'?[{diffSign:-1},{diffSign:1}]:id==='INT_ALL'?integralIntervals(id).map(v=>({interval:v.id})):['DIFF','DIFF2_PLUS','SQRT','LOG'].includes(id)?[{}]:[];
+        const id=h[j];let opts=CARD_MAP[id]?.fixed?[CARD_MAP[id].fixed]:id==='LIMIT'?LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({limitType,side})):[{limitType}]):LIMIT_CARDS.includes(id)?(id==='LIM_ZERO'?[{side:'two'},{side:'plus'},{side:'minus'}]:[{}]):id==='DIFF_PM'?[{diffSign:-1},{diffSign:1}]:id==='INT_ALL'?integralIntervals(id).map(v=>({interval:v.id})):['DIFF','DIFF2_PLUS','SQRT','LOG'].includes(id)?[{}]:[];
         for(const opt of opts){
          const fin={cardIndex:j,owner:1-actor,target:move.target,...opt},q=ctx.run(p.state,fin);
          if(q?.ok&&q.state.finished&&q.state.winner===actor){
@@ -808,12 +814,16 @@ function researchMove(s){
  return r?(r.chain||r.move):null;
 }
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
- if(s.finished||!s.hands[s.turn].length)return s.pending?{pass:true}:null;
- // A guaranteed victory from a held awakening outranks pursuing another goal.
- if(awakenings(s,s.turn).length&&s.pending?.phase!=='chain'){
-  const offering=awakenings(s,s.turn)[0],owner=1-s.turn;
-  const opts=[{offeringOp:'AW_FIELD_INF'},...LIMIT_TYPES.flatMap(([limitType])=>limitType==='LIM_ZERO'?['two','plus','minus'].map(side=>({offeringOp:'AW_FIELD_LIMIT',limitType,side})):[{offeringOp:'AW_FIELD_LIMIT',limitType}])];
-  for(const opt of opts){const m={cardIndex:0,owner,target:null,offering,...opt},p=preview(s,m);if(p.ok&&p.state.finished&&p.state.winner===s.turn){onProgress?.(m);return m;}}
+ if(s.finished||!s.hands[s.turn].length&&!awakenings(s,s.turn).length)return s.pending?{pass:true}:null;
+ // Check each held seal before pursuing another awakening.
+ if(s.pending?.phase!=='chain'){
+  let best=null,loss=1;
+  for(const offering of awakenings(s,s.turn)){
+   const m={cardIndex:-1,owner:1-s.turn,target:null,offering,offeringOp:AWAKENING_EFFECTS[offering].op},p=preview(s,m);
+   if(p.ok&&p.state.finished&&p.state.winner===s.turn){onProgress?.(m);return m;}
+   if(p.ok&&p.effect.erased>loss){best=m;loss=p.effect.erased;}
+  }
+  if(best){onProgress?.(best);return best;}
  }
  const research=researchMove(s);if(research){onProgress?.(research);return research;}
  const cfg=STRATEGY[s.difficulty]||STRATEGY.normal,seed=publicSeed(s),actor=s.turn,random=seeded(seed^0x5e4a8712);
