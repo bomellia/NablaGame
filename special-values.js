@@ -14,7 +14,7 @@ export function exactSpecial(name,x){
 }
 export const specialNames=['Zeta','Eta','DirichletBeta','Gamma','BetaHalf','PolyLog2','PolyLog3','Digamma'];
 export const researchOptions=[
- ['mellin','MELLIN'],['dirichlet','DIRICHLET SERIES'],['alternating','ALTERNATING SERIES'],['odd','ODD ALTERNATING SERIES'],['beta','BETA INTEGRAL'],
+ ['dirichletSum','BASEL SUM'],['alternatingSum','ALTERNATING SUM'],['oddSum','LEIBNIZ SUM'],['mellin','MELLIN'],['dirichlet','DIRICHLET SERIES'],['alternating','ALTERNATING SERIES'],['odd','ODD ALTERNATING SERIES'],['beta','BETA INTEGRAL'],
  ['valueHalf','AT 1/2'],['valueOne','AT 1'],['valueTwo','AT 2'],['valueThree','AT 3'],['valueMinusTwo','AT −2']
 ];
 export const complexOptions=[['conjugate','CONJUGATE'],['modulus','MODULUS'],['argument','ARGUMENT'],['diffPlusI','D + i'],['diffMinusI','D − i']];

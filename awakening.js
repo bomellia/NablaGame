@@ -10,6 +10,11 @@ export function achievementFor(card,before,move,after){
  if(card==='INT_ALL'&&(move.interval??'all')==='all'&&eq(before,fn('exp',mul(n(-1),pow(X,2))))&&exact(after,Math.sqrt(Math.PI)))return 'gaussian';
  if(card==='INT_HALF'&&(move.interval??'zeroPlus')==='zeroPlus'&&eq(before,div(fn('sin',X),X))&&exact(after,Math.PI/2))return 'dirichlet';
  if(card==='PATH_INT'&&move.path==='circleTwo'&&eq(before,div(n(1),complex(X,n(1))))&&after?.t==='complex'&&exact(after.re,0)&&exact(after.im,2*Math.PI))return 'cauchy';
+ if(card==='RESEARCH'){
+  if(move.research==='dirichletSum'&&eq(before,pow(X,-2))&&exact(after,Math.PI**2/6))return 'basel';
+  if(move.research==='alternatingSum'&&eq(before,pow(X,-1))&&exact(after,Math.LN2))return 'alternating';
+  if(move.research==='oddSum'&&eq(before,pow(X,-1))&&exact(after,Math.PI/4))return 'leibniz';
+ }
  if(before.t!=='f')return null;
  let at;
  if(card==='RESEARCH'&&Object.hasOwn(researchPoints,move.research)){

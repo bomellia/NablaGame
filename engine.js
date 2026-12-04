@@ -16,17 +16,15 @@ function shuffle(items,random=Math.random) {
 // Curated low-complexity candidates, independent of the card inventory.
 // Both sides draw from one shuffled pool; no matched-family requirement.
 export function openingPool(){
- const X=x(),n=constant,Q=fromCard('X2'),C=mul(Q,X),negative=e=>mul(n(-1),e),
-  scaled=k=>mul(n(k),X),unitQ=add(n(1),Q),sin=fromCard('SIN'),cos=fromCard('COS');
+ const X=x(),n=constant,Q=fromCard('X2');
  return [
-  ['polynomial',[X,Q,C,mul(Q,Q),add(Q,X),add(C,negative(X)),add(Q,n(1))]],
-  ['trigonometric',[sin,cos,fn('sin',scaled(2)),fn('cos',scaled(2)),fromCard('TAN'),mul(sin,sin),add(sin,cos)]],
-  ['exponential',[fromCard('EXP'),fromCard('NEGEXP'),fn('exp',scaled(2)),fn('exp',scaled(-2)),fromCard('GAUSS'),mul(X,fromCard('NEGEXP'))]],
-  ['rational',[fromCard('RECIP_X'),div(n(1),Q),fromCard('CAUCHY'),div(X,unitQ),div(n(1),mul(unitQ,unitQ))]],
-  ['radical',[fromCard('ROOT_X'),fn('abs',X),fn('sqrt',unitQ)]],
-  ['logarithmic',[fromCard('LN_X'),fn('log',unitQ)]],
-  ['inverse-trig',[fn('atan',X),fn('asin',X)]],
-  ['complex',COMPLEX_FUNCTION_CARDS.map(fromCard).concat([complex(X,fn('sin',X)),complex(Q,n(1)),complex(fn('cos',X),fn('exp',X)),complex(fn('log',add(n(1),Q)),X),complex(div(X,unitQ),div(n(1),unitQ)),complex(fn('exp',scaled(-2)),fn('exp',scaled(-1)))])]
+ ['polynomial',['X','X2','X3'].map(fromCard)],
+ ['trigonometric',['SIN','COS','TAN'].map(fromCard)],
+ ['exponential',['EXP','NEGEXP','GAUSS'].map(fromCard)],
+ ['rational',[fromCard('RECIP_X'),div(n(1),Q),fromCard('CAUCHY')]],
+ ['radical',[fromCard('ROOT_X'),fromCard('ABS_X'),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))]],
+ ['logarithmic',[fromCard('LN_X')]],
+ ['complex',['C_LINEAR','C_QUAD','C_EULER','C_NEG_EULER','C_RECIP','C_SIN','C_EXP','C_COS'].map(fromCard)]
  ].flatMap(([family,expressions])=>expressions.map(expr=>({family,expr:simplify(expr)})));
 }
 export function initialBoards(random=Math.random){
@@ -56,6 +54,11 @@ export function initialBoard(random=Math.random){return initialBoards(random)[0]
 
 /** Never turn a mathematically computable derivative into an inert D symbol.
  * No fixed AST or display length cap is applied. */
+export const MAX_EXPRESSION_SIZE=24;
+function checkComplexity(after,before){
+ const size=expressionSize(after),old=expressionSize(before);
+ if(size>MAX_EXPRESSION_SIZE&&size>old)throw new Unsupported('式が複雑すぎます。より簡潔な演算を選択してください。');
+}
 function safeDerivative(e){
  const value=simplify(derivative(simplify(e)));
  if(containsUnevaluatedDerivative(value))throw new Unsupported('微分結果を確定できません');
@@ -127,7 +130,7 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51){
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52){
     const convert=id=>id==='SHIFT'?'SCALE':id;
     state.deck=state.deck.map(convert).filter(id=>CARD_MAP[id]);
     state.hands=state.hands.map(h=>h.map(convert));
@@ -146,7 +149,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;
   }
   if(state.pending?.phase==='bonus'&&!state.pending.bonusCount)state.pending.bonusCount=1;
   state.version=14;
@@ -156,9 +159,14 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   const deck=shuffle(makeDeck(extended),random);
   const hands=[[],[]];
   for(let i=0;i<HAND_SIZE;i++)for(let p=0;p<2;p++)hands[p].push(deck.pop());
+  if(extended)for(const hand of hands)while(hand.filter(id=>id==='RESEARCH').length<2){
+   const i=deck.indexOf('RESEARCH');if(i<0)break;
+   const j=hand.findIndex(id=>id!=='RESEARCH'&&CARD_MAP[id].kind!=='function');
+   const k=j<0?hand.findIndex(id=>id!=='RESEARCH'):j;[hand[k],deck[i]]=[deck[i],hand[k]];
+  }
   const boards=initialBoards(random);
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
@@ -169,6 +177,7 @@ export function validate(s,move) {
   const card=moveCard(s,move),cardId=card?.id;
   if(move.offering!=null&&(!OFFERINGS.includes(move.offeringOp)||!awakenings(s,actor).includes(move.offering)))throw new Unsupported('Select an owned awakened seal.');
   if(!card)throw new Unsupported('カードが不正です');
+  if(card.kind==='research'&&move.owner!==actor)throw new Unsupported('研究演算は自分の場にのみ使用できます');
   if(s.pending){
     if(card.kind==='function')throw new Unsupported('連続演算・追加行動では基底を追加できません');
     if(s.pending.phase==='chain'&&(card.kind==='global'||move.owner!==s.pending.owner||move.target!==s.pending.target))
@@ -320,6 +329,7 @@ export function applyMove(s,move,trace=null) {
   } else if(card.kind==='global') {
     const transformed=own.map(e=>simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e)));
     own.splice(0,own.length,...transformed);
+    for(let i=0;i<transformed.length;i++)checkComplexity(transformed[i],s.boards[move.owner][i]);
     if(trace)trace.result=transformed;
     info=`場全体を${id==='DELTA'?'2階':'1階'}微分`;
   } else {
@@ -334,6 +344,7 @@ export function applyMove(s,move,trace=null) {
       earned=achievement;ns.awakened[actor].push(achievement);ns.achievements[actor].push(achievement);
      }
     }
+    if(!earned)checkComplexity(after,own[move.target]);
     own[move.target]=earned?constant(0):after;
     if(trace){trace.result=[after];if(earned)trace.awakening=earned;}
     info=`${before} → ${logText(after)}`;
@@ -401,7 +412,7 @@ export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=fals
     const card=CARD_MAP[s.hands[s.turn][i]];
     if(!card||s.pending&&card.kind==='function'||s.pending?.phase==='chain'&&card.kind==='global')continue;
     for(let owner=0;owner<2;owner++) {
-      if(card.kind==='boardBinary'&&owner===s.turn)continue;
+      if(card.kind==='boardBinary'&&owner===s.turn||card.kind==='research'&&owner!==s.turn)continue;
       if(s.pending?.phase==='chain'&&owner!==s.pending.owner)continue;
       let accepted=0;
       const indices=s.pending?.phase==='chain'?[s.pending.target]:card.kind==='function'||card.kind==='global'?[null]:s.boards[owner].map((_,j)=>j);
@@ -444,7 +455,7 @@ function valueOf(e) {
   let score=e.t==='n'?0.35:1;
   if(/arcsin|arccos|√|log|ln\|/.test(text))score+=0.55;
   if(/sin|cos|exp/.test(text))score+=0.3;
-  if(text.length>28)score-=.1;
+  score-=Math.max(0,expressionSize(e)-8)*.07;
   return score;
 }
 function makeThreatEvaluator(){
@@ -693,8 +704,39 @@ function planTurn(root,ctx,{width=3,depth=4,plans=4,rootSearch=false,allowSwap=t
  }
  return selected;
 }
+// Research priority uses only public boards and the acting player's hand.
+function researchMove(s){
+ const a=s.turn;if(s.boards[a].length<2||awakenings(s,a).length>=AWAKENING_CAP||s.pending)return null;
+ const done=new Set(s.achievements?.[a]||[]),hand=s.hands[a],board=s.boards[a],options=[];
+ const second=hand.filter(id=>id==='RESEARCH').length>=2;
+ const add=(id,opts,setup=false)=>{const cardIndex=hand.indexOf(id);if(cardIndex<0)return;
+  for(let target=0;target<board.length;target++){
+   const move={cardIndex,owner:a,target,...opts},p=preview(s,move);if(!p.ok||p.state.finished)continue;
+   const aw=p.effect?.awakening;if(aw&&!done.has(aw))options.push({move,aw,score:100});
+   else if(setup&&board.length>=3&&p.state.boards[a].length===board.length){
+    const e=p.effect?.result?.[0],f=e?.f;
+    if(!f||board[target].f===f)continue;
+    const follow=[...researchOptions.filter(([r])=>r.startsWith('value')).map(([research])=>['RESEARCH',{research}]),['LIM_ZERO',{side:'two'}]];
+    for(const [fin,opt] of follow){
+     if(fin==='RESEARCH'&&!second||fin==='LIM_ZERO'&&!hand.includes(fin))continue;
+     try{const after=opSingle(fin,e,opt,null),goal=achievementFor(fin,e,opt,after);
+      if(goal&&!done.has(goal))options.push({move,aw:goal,score:20});
+     }catch{}
+    }
+   }
+  }
+ };
+ add('INT_ALL',{interval:'all'});add('INT_HALF',{interval:'zeroPlus'});add('PATH_INT',{path:'circleTwo'});add('LIM_ZERO',{side:'two'});
+ for(const [research] of researchOptions)add('RESEARCH',{research},['mellin','dirichlet','alternating','odd','beta'].includes(research));
+ const salt=publicSeed(s),keys=Object.keys(ACHIEVEMENTS);
+ for(const o of options)o.score+=((keys.indexOf(o.aw)+(salt%keys.length))%keys.length)*.12;
+ options.sort((a,b)=>b.score-a.score);
+ if(board.length===2&&s.boards[1-a].length>2)return null;
+ return options[0]?.move||null;
+}
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
  if(s.finished||!s.hands[s.turn].length)return s.pending?{pass:true}:null;
+ const research=researchMove(s);if(research){onProgress?.(research);return research;}
  const cfg=STRATEGY[s.difficulty]||STRATEGY.normal,seed=publicSeed(s),actor=s.turn,random=seeded(seed^0x5e4a8712);
  const duration=timeMs??cfg.ms,start=now(),deadline=start+duration,limit=workBudget??cfg.budget;let work=0,ceiling=limit,phaseDeadline=deadline;
  const stop=()=>work>=ceiling||now()>=phaseDeadline;

@@ -582,6 +582,9 @@ export function researchTransform(e,mode){
   return n(v);
  }
  if(isC(e))fail('This transform requires a supported real kernel.');
+ if(mode==='dirichletSum'&&equal(e,power(x,-2)))return n(Math.PI**2/6);
+ if(mode==='alternatingSum'&&equal(e,power(x,-1)))return n(Math.LN2);
+ if(mode==='oddSum'&&equal(e,power(x,-1)))return n(Math.PI/4);
  if(['dirichlet','alternating','odd'].includes(mode)){
   const [c,b]=scalar(e),p=degree(b);
   if(p===null||!Number.isInteger(p)||Math.abs(p)>8)fail('Series requires a monomial kernel.');

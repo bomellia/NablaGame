@@ -35,7 +35,7 @@ test('all registered achievements require a matching self operation',()=>{
  for(const [id,card,basis,options] of rows){
   const s=setup(card,basis),before=JSON.stringify(s),move={cardIndex:0,owner:0,target:0,...options};
   const p=go(s,move);assert.equal(p.effect.awakening,id);assert.deepEqual(p.state.awakened[0],[id]);assert.equal(p.state.boards[0].length,1);assert.deepEqual(inv(s),inv(p.state));assert.equal(JSON.stringify(s),before);
-  const t=setup(card,basis);t.boards[1]=[basis,X];const q=go(t,{...move,owner:1});assert.equal(q.effect.awakening,undefined);
+  const t=setup(card,basis);t.boards[1]=[basis,X];const q=preview(t,{...move,owner:1});if(card==='RESEARCH')assert.equal(q.ok,false);else{assert.ok(q.ok,q.reason);assert.equal(q.effect.awakening,undefined);}
  }
 });
 test('awakened seals are invulnerable, excluded from survival, and cannot be farmed',()=>{
