@@ -1,6 +1,6 @@
 // Measure the real rendered equation (including KaTeX fractions and limits),
 // not its source string length. Scaling never increases its natural size.
-import {mathMarkup} from './latex.js?v=0.59';
+import {mathMarkup} from './latex.js?v=0.60';
 export function fitScale(width,height,naturalWidth,naturalHeight,padding=4){
  if(![width,height,naturalWidth,naturalHeight,padding].every(Number.isFinite)||Math.min(width,height,naturalWidth,naturalHeight)<=0)return 1;
  return Math.max(0,Math.min(1,Math.max(0,width-padding)/naturalWidth,Math.max(0,height-padding)/naturalHeight));

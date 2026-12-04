@@ -1,9 +1,9 @@
 import {newGame,normalizeGame,preview,applyMove,chooseComMove,legalMoves,getCard,display,resign,swapMove,ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,awakeningRoutes,routeLabel,occupiedSlots} from './engine.js?v=0.60';
 import {FUNCTION_CARDS,LIMIT_CARDS,CONSTANTS,SCALES,MAX_DIMENSION,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.60';
-import {toLatex,cardLatex,mathMarkup,escapeText as esc} from './latex.js?v=0.59';
-import {previewVariants} from './formula-preview.js?v=0.59';
+import {toLatex,cardLatex,mathMarkup,escapeText as esc} from './latex.js?v=0.60';
+import {previewVariants} from './formula-preview.js?v=0.60';
 import {rune,sealMarkup,logRune} from './sigil.js?v=0.54';
-import {fitMath} from './fit-math.js?v=0.59';
+import {fitMath} from './fit-math.js?v=0.60';
 import {transitionBoard,animationMarkup} from './seal-animation.js?v=0.32';
 import {awakenedArt} from './awakening-art.js?v=0.60';
 import {feedbackEnglish} from './operation-feedback.js?v=0.50';

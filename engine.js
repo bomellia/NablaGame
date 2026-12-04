@@ -182,7 +182,14 @@ export function normalizeGame(game){
 export function newGame({extended=true,difficulty='normal',startingPlayer=0,random=Math.random}={}) {
   const deck=shuffle(makeDeck(extended),random);
   const hands=[[],[]];
-  for(let i=0;i<HAND_SIZE;i++)for(let p=0;p<2;p++)hands[p].push(deck.pop());
+  // Stratified initial deal: the board and the identities of the available
+ // routes never determine the dealt cards. All cards come from the shared deck.
+ const take=(h,predicate)=>{let i=deck.length-1;while(i>=0&&!predicate(deck[i]))i--;h.push(i<0?deck.pop():deck.splice(i,1)[0]);};
+ const build=id=>['POWER','AFFINE','CONST_ADD','COMPOSE','DIV','MUL','LOG'].includes(id);
+ const goal=id=>CARD_MAP[id]?.base==='SIGMA'||CARD_MAP[id]?.base==='INTEGRAL'&&['all','zeroPlus','laplace','weightedInfinite','weightedUnit','circleTwo','indef'].includes(CARD_MAP[id].fixed.integral)||id==='EVAL'||id==='LIMIT_ZERO';
+ for(const predicate of [build,build,goal,goal,id=>FUNCTION_CARDS.includes(id)])for(const h of hands)take(h,predicate);
+ for(let i=5;i<HAND_SIZE;i++)for(const h of hands)h.push(deck.pop());
+ for(let p=0;p<2;p++)hands[p]=shuffle(hands[p],random);
   const boards=initialBoards(random);
   // The hand is random and independent of the chosen problem/kernel.
   // No problem-specific card or awakening is guaranteed.
@@ -453,7 +460,7 @@ export function applyMove(s,move,trace=null) {
     ns.pending={phase:'chain',owner:move.owner,target:move.target,spent:[...(s.pending?.spent||[]),...spent],chainCount:(s.pending?.chainCount||0)+1};
     return ns;
   }
-  if(!ns.finished&&enemyErased&&(ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')||ns.awakened[actor].length)){
+  if(!ns.finished&&enemyErased&&move.offering==null&&(ns.hands[actor].some(id=>CARD_MAP[id]&&CARD_MAP[id].kind!=='function')||ns.awakened[actor].length)){
     ns.pending={phase:'bonus',bonusCount:(s.pending?.bonusCount||0)+1,spent:[...(s.pending?.spent||[]),...spent]};
     return ns;
   }
@@ -856,7 +863,8 @@ export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
  const tactical=tacticalMove(s,now,now()+Math.min(120,timeMs??120),Math.min(48,Math.max(12,Math.floor((workBudget??120)/2))));
  if(tactical?.win||tactical?.loss>=2){onProgress?.(tactical.move);return tactical.move;}
  const research=researchMove(s);if(research&&s.boards[s.turn].length>=2){onProgress?.(research);return research;}
- if(tactical&&s.boards[s.turn].length>=2){onProgress?.(tactical.move);return tactical.move;}
+ if(tactical&&(s.boards[s.turn].length>=2||s.boards[1-s.turn].length===2)){onProgress?.(tactical.move);return tactical.move;}
+ if(!s.pending&&s.boards[s.turn].length===1&&occupiedSlots(s,s.turn)<MAX_DIMENSION){for(let i=0;i<s.hands[s.turn].length;i++){if(!FUNCTION_CARDS.includes(s.hands[s.turn][i]))continue;const m={cardIndex:i,owner:s.turn,target:null},p=preview(s,m);if(p.ok&&p.delta[s.turn]>0){onProgress?.(m);return m;}}}
  const cfg=STRATEGY[s.difficulty]||STRATEGY.normal,seed=publicSeed(s),actor=s.turn,random=seeded(seed^0x5e4a8712);
  const duration=timeMs??cfg.ms,start=now(),deadline=start+duration,limit=workBudget??cfg.budget;let work=0,ceiling=limit,phaseDeadline=deadline;
  const stop=()=>work>=ceiling||now()>=phaseDeadline;
