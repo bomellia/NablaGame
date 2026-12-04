@@ -1,6 +1,6 @@
 {
   "name": "nabla-solo-prototype",
-  "version": "0.55.0",
+  "version": "0.56.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,6 +8,7 @@
     "simulate": "node sandbox_matches.mjs",
     "audit": "node integral-audit.mjs 27 6 80",
     "test:v53": "node --test tests/v53.test.mjs tests/v53-ui.test.mjs",
-    "test:v54": "node --test tests/v54.test.mjs"
+    "test:v54": "node --test tests/v54.test.mjs",
+    "test:v56": "node --test tests/v55-ui.test.mjs"
   }
 }

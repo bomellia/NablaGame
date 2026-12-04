@@ -11,7 +11,7 @@ test('awakened geometry shares ordinary viewBox and outer radius, with unique de
  for(const s of shapes){assert.match(s,/viewBox="-84 -84 168 168"/);assert.match(s,/r="79"/);assert.match(s,/foreignObject/);}
  assert.equal(new Set(shapes.map(s=>s.split('<foreignObject')[0].replace(/data-aw-id="[^"]+"/,'').replace(/style="[^"]+"/,''))).size,shapes.length);
 });
-test('hint chooses a legal awakening move without execution, and commit plays a single cue',async()=>{
+test('HINT selects directly, ROUTE chooses a legal awakening move without execution, and commit plays a single cue',async()=>{
  const state=newGame({random:()=>.37});
  state.boards[0]=[fromCard('RECIP_X'),fromCard('GAUSS'),fromCard('COS')];
  state.boards[1]=[fromCard('X'),fromCard('SIN')];
@@ -30,7 +30,9 @@ test('hint chooses a legal awakening move without execution, and commit plays a 
   const click=(dataset={},id='')=>handlers.click({target:{closest:()=>({dataset,id})}});
   assert.ok(node('player').innerHTML.includes('4/4 '+rune('SEALS')));
   assert.match(node('player').innerHTML,/class="sigil awakened-art"/);
-  click({},'hint-btn');assert.equal(node('hint-dialog').open,true);assert.match(node('hint-body').innerHTML,/覚醒へのヒント/);
+  assert.match(node('action-panel').innerHTML,/id="route-btn"/);
+  click({},'hint-btn');assert.notEqual(node('hint-dialog').open,true);assert.match(node('action-panel').innerHTML,/id="act-btn"/);assert.equal(JSON.parse(stored).achievements[0].length,1);
+  click({},'cancel-btn');click({},'route-btn');assert.equal(node('hint-dialog').open,true);assert.match(node('hint-body').innerHTML,/覚醒へのヒント/);assert.doesNotMatch(node('hint-body').innerHTML,/対戦のヒント/);
   const seen=new Set(),suggestions=[];
   for(const r of awakeningRoutes(state,0)){if(r.achieved||r.matched<0||seen.has(r.goal))continue;seen.add(r.goal);suggestions.push(r)}
   suggestions.sort((a,b)=>Number(b.legal)-Number(a.legal)||(a.remaining+2*a.missing.length)-(b.remaining+2*b.missing.length));

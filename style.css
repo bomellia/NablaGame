@@ -293,3 +293,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .hint-route-line span{color:var(--gold)}
 .hint-note{opacity:.75}
 .hint-unavailable{color:#d9ac79!important}
+
+/* v0.56: the additional route action shares the same button row. */
+#route-btn{border-color:#8e7548;color:#efd17b}
+@media(max-width:380px){.action-buttons{gap:3px}.action-buttons button{gap:2px;padding-inline:2px}.action-buttons .button-icon{font-size:16px}.action-buttons .button-rune{font-size:8px}}
