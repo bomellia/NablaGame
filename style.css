@@ -301,3 +301,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .awakened-art .awakened-equation.long-equation{font-size:7.5px}
 .awakened-art .aw-eq-line .katex{color:inherit}
 .basis-equation.equation-abbreviated{border-top-style:dashed}
+
+.param-group{align-items:flex-start}.param-choices{display:flex;flex-wrap:wrap;gap:4px;min-width:0}.param-chip{border:1px solid var(--line);background:#2a241e;color:var(--paper);padding:5px 9px;min-height:28px;font:13px Georgia}.param-chip.active{background:#d7bf91;color:#211c17;border-color:#efd17b}.aw-effect{font-size:9px;color:var(--aw-accent,#efd17b)}
