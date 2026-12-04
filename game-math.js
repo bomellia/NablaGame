@@ -1,4 +1,4 @@
-import {researchPoints,exactSpecial,specialNames} from './special-values.js?v=0.53';
+import {researchPoints,exactSpecial,specialNames} from './special-values.js?v=0.60';
 /* Game-level complex arithmetic and certified transform rules.
    Real symbolic core is intentionally retained; unsupported complex branches
    and transform/integral forms are refused rather than guessed. */

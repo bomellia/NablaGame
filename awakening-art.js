@@ -1,10 +1,11 @@
 // The exact same square viewBox and outer rim as ordinary seals.
 // Geometry is deterministic, not a game statistic. All artwork stays inside r=79.
-import {AWAKENING_EFFECTS} from './awakening.js?v=0.59';
-import {ACHIEVEMENTS} from './special-values.js?v=0.54';
+import {AWAKENING_EFFECTS} from './awakening.js?v=0.60';
+import {ACHIEVEMENTS} from './special-values.js?v=0.60';
 import {rune} from './sigil.js?v=0.54';
 import {mathMarkup,escapeText as esc} from './latex.js?v=0.59';
 const designs={
+ zeta4:['series',12,'#e6cc94'],eta2:['series',9,'#e5b58b'],beta3:['series',7,'#a7d5c0'],gamma3:['special',7,'#e3ad91'],zetaNeg1:['special',9,'#baa6ed'],cauchyReal:['integral',10,'#b5dfce'],fresnelSin:['integral',9,'#d6b8df'],laplaceSin:['integral',5,'#c8cb8f'],laplaceCos:['integral',7,'#9fbcdc'],expLimit:['limit',5,'#f1b586'],cosLimit:['limit',6,'#b8d8a8'],logLimit:['limit',8,'#c0badf'],
  basel:['series',6,'#f4d27f'],alternating:['series',8,'#e8bd76'],leibniz:['series',10,'#f4e0a2'],trivialzero:['series',4,'#e4bced'],
  gaussian:['integral',8,'#f3cf83'],dirichlet:['integral',6,'#e8dba2'],fresnel:['integral',12,'#e9be92'],
  gammahalf:['special',5,'#f0c77c'],betahalf:['special',6,'#f5df97'],
@@ -51,5 +52,5 @@ export function awakenedArt(id){
  // One stable SVG coordinate system for both geometry and text. The foreignObject
  // scales with the rim, including on narrow screens and in the inspect dialog.
  const label=rune(a.name),eq=splitEquation(a.latex).map(part=>'<span class="aw-eq-line">'+mathMarkup(part,part)+'</span>').join('');
- return '<svg viewBox="-84 -84 168 168" class="sigil awakened-art" data-aw-family="'+family+'" data-aw-id="'+esc(id)+'" style="--aw-accent:'+color+'" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+lines.join('')+'<foreignObject x="-54" y="-39" width="108" height="78"><div xmlns="http://www.w3.org/1999/xhtml" class="awakened-inscription"><span class="awakened-name">'+esc(label)+'</span><span class="aw-effect">'+mathMarkup(AWAKENING_EFFECTS[id].latex,AWAKENING_EFFECTS[id].label)+'</span><span class="awakened-equation'+(id==='cauchy'||id==='gaussian'||id==='dirichlet'||id==='fresnel'?' long-equation':'')+'">'+eq+'</span></div></foreignObject></svg>';
+ return '<svg viewBox="-84 -84 168 168" class="sigil awakened-art" data-aw-family="'+family+'" data-aw-id="'+esc(id)+'" style="--aw-accent:'+color+'" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">'+lines.join('')+'<foreignObject x="-54" y="-39" width="108" height="78"><div xmlns="http://www.w3.org/1999/xhtml" class="awakened-inscription"><span class="awakened-name">'+esc(label)+'</span><span class="aw-effect">'+mathMarkup(AWAKENING_EFFECTS[id].latex,AWAKENING_EFFECTS[id].label)+'</span><span class="awakened-equation'+(a.latex.length>43?' long-equation':'')+'">'+eq+'</span></div></foreignObject></svg>';
 }

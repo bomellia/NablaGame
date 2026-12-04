@@ -1,9 +1,21 @@
-import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.54';
-import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.59';
+import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.60';
+import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.60';
 export {ACHIEVEMENTS};
 // Compatibility export: the only cap is now the shared four-slot field.
 export const AWAKENING_CAP=4;
 export const AWAKENING_EFFECTS=Object.freeze({
+ zeta4:{op:'AW_ZETA_IV',label:'D⁶ FIELD',latex:'\\widehat{D^6}',effect:'derivative',n:6,description:'全体6階微分'},
+ eta2:{op:'AW_EVEN',label:'EVEN FIELD',latex:'\\widehat{\\frac{1+R}{2}}',effect:'parity',sign:1,description:'全体偶関数成分抽出（R f(x)=f(−x)）'},
+ beta3:{op:'AW_ODD',label:'ODD FIELD',latex:'\\widehat{\\frac{1-R}{2}}',effect:'parity',sign:-1,description:'全体奇関数成分抽出（R f(x)=f(−x)）'},
+ gamma3:{op:'AW_FACTORIAL',label:'D−1 FIELD',latex:'\\widehat{D-1}',effect:'diffShift',sign:-1,description:'全体 f′−f'},
+ zetaNeg1:{op:'AW_CONTINUATION',label:'D+1 FIELD',latex:'\\widehat{D+1}',effect:'diffShift',sign:1,description:'全体 f′＋f'},
+ cauchyReal:{op:'AW_REAL_INTEGRAL',label:'∫−∞∞ FIELD',latex:'\\widehat{\\int_{-\\infty}^{\\infty}}',effect:'integral',interval:'all',description:'全体両側広義積分'},
+ fresnelSin:{op:'AW_FRESNEL_S',label:'D²−1 FIELD',latex:'\\widehat{D^2-1}',effect:'diff2Shift',description:'全体 f″−f'},
+ laplaceSin:{op:'AW_LAPLACE_S',label:'∫₀∞ FIELD',latex:'\\widehat{\\int_0^{\\infty}}',effect:'integral',interval:'zeroPlus',description:'全体正半軸積分'},
+ laplaceCos:{op:'AW_LAPLACE_C',label:'∫−∞₀ FIELD',latex:'\\widehat{\\int_{-\\infty}^0}',effect:'integral',interval:'minusZero',description:'全体負半軸積分'},
+ expLimit:{op:'AW_EXP_LIMIT',label:'lim 0⁺ FIELD',latex:'\\widehat{\\lim}_{x\\to0^+}',effect:'limit',limitType:'LIM_ZERO',side:'plus',description:'全体右極限'},
+ cosLimit:{op:'AW_COS_LIMIT',label:'lim 0⁻ FIELD',latex:'\\widehat{\\lim}_{x\\to0^-}',effect:'limit',limitType:'LIM_ZERO',side:'minus',description:'全体左極限'},
+ logLimit:{op:'AW_LOG_LIMIT',label:'ABS FIELD',latex:'\\widehat{|f|}',effect:'modulus',description:'全体絶対値（複素絶対値）'},
  basel:{op:'AW_BASEL',label:'D∞ FIELD',latex:'\\widehat{D^{\\infty}}',effect:'infiniteDerivative',description:'全体無限回微分'},
  gaussian:{op:'AW_GAUSS',label:'lim +∞ FIELD',latex:'\\widehat{\\lim}_{x\\to+\\infty}',effect:'limit',limitType:'LIM_PLUS',description:'全体 +∞ 極限'},
  alternating:{op:'AW_ETA',label:'lim −∞ FIELD',latex:'\\widehat{\\lim}_{x\\to-\\infty}',effect:'limit',limitType:'LIM_MINUS',description:'全体 −∞ 極限'},
@@ -21,7 +33,22 @@ export const OFFERINGS=Object.values(AWAKENING_EFFECTS).map(e=>e.op);
 export const virtualCards=Object.fromEntries(Object.values(AWAKENING_EFFECTS).map(e=>[e.op,{...e,id:e.op,kind:'global'}]));
 const X=x(),eq=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
 const exact=(e,v)=>e?.t==='n'&&Math.abs(e.v-v)<1e-9*Math.max(1,Math.abs(v));
+const expKernel=div(add(fn('exp',X),n(-1)),X),cosKernel=div(add(fn('cos',X),n(-1)),pow(X,2)),logKernel=div(fn('log',add(n(1),X)),X);
 export function achievementFor(card,before,move,after){
+ if(card==='INTEGRAL'&&move.integral==='laplace'){
+  const c=pow(add(n(1),pow(X,2)),-1);
+  if(eq(before,fn('sin',X))&&eq(after,c))return 'laplaceSin';
+  if(eq(before,fn('cos',X))&&eq(after,mul(X,c)))return 'laplaceCos';
+ }
+ if(card==='INTEGRAL'&&move.integral==='all'&&eq(before,pow(add(n(1),pow(X,2)),-1))&&exact(after,Math.PI))return 'cauchyReal';
+ if(card==='INTEGRAL'&&move.integral==='zeroPlus'&&eq(before,fn('sin',pow(X,2)))&&exact(after,Math.sqrt(Math.PI/8)))return 'fresnelSin';
+ if(card==='SIGMA'&&move.sigma==='sum'&&eq(before,pow(X,-4))&&exact(after,Math.PI**4/90))return 'zeta4';
+ if(card==='SIGMA'&&move.sigma==='alternating'&&eq(before,pow(X,-2))&&exact(after,Math.PI**2/12))return 'eta2';
+ if((card==='LIMIT'&&move.limitType==='LIM_ZERO'||card==='LIM_ZERO')&&(move.side??'two')==='two'){
+  if(eq(before,expKernel)&&exact(after,1))return 'expLimit';
+  if(eq(before,cosKernel)&&exact(after,-.5))return 'cosLimit';
+  if(eq(before,logKernel)&&exact(after,1))return 'logLimit';
+ }
  // Map generic integral/limit operations to the same certified predicates.
  if(card==='INTEGRAL'){
   if(move.integral==='all')card='INT_ALL';
@@ -65,5 +92,10 @@ export function achievementFor(card,before,move,after){
  if(before.f==='BetaHalf'&&at===.5&&exact(after,Math.PI))return 'betahalf';
  if(before.f==='Eta'&&at===1&&exact(after,Math.LN2))return 'alternating';
  if(before.f==='Zeta'&&at===-2&&exact(after,0))return 'trivialzero';
+ if(before.f==='Zeta'&&at===4&&exact(after,Math.PI**4/90))return 'zeta4';
+ if(before.f==='Eta'&&at===2&&exact(after,Math.PI**2/12))return 'eta2';
+ if(before.f==='DirichletBeta'&&at===3&&exact(after,Math.PI**3/32))return 'beta3';
+ if(before.f==='Gamma'&&at===3&&exact(after,2))return 'gamma3';
+ if(before.f==='Zeta'&&at===-1&&exact(after,-1/12))return 'zetaNeg1';
  return null;
 }

@@ -1,10 +1,10 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.59';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.60';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative} from './game-math.js?v=0.59';
-import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.54';
-import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.59';
-import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.59';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative} from './game-math.js?v=0.60';
+import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.60';
+import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.60';
+import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.60';
 export {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,routeLabel};
 export function moveCard(s,move){
  return move?.offering!=null?virtualCards[AWAKENING_EFFECTS[move.offering]?.op]:CARD_MAP[s.hands[s.turn][move?.cardIndex]];
@@ -36,7 +36,7 @@ export function initialBoards(random=Math.random){
  // Guarantee at least one short route to a research problem per side, not
  // an awakening itself. All candidates remain in the common random pool.
  const X=x(),n=constant;
- const kernels=new Set([...['X','X2','X3','NEGEXP','GAUSS','RECIP_X'].map(fromCard),div(n(1),fromCard('X2')),div(fromCard('SIN'),X),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))].map(e=>JSON.stringify(simplify(e))));
+ const kernels=new Set([...['X','X2','X3','NEGEXP','GAUSS','RECIP_X','CAUCHY','SIN','COS'].map(fromCard),div(n(1),fromCard('X2')),div(fromCard('SIN'),X),div(n(1),fn('sqrt',add(n(1),mul(n(-1),X))))].map(e=>JSON.stringify(simplify(e))));
  const ready=e=>kernels.has(JSON.stringify(simplify(e)));
  const start=random()<.5?0:1;
  // Exactly three genuinely complex directions per match, split 1:2.
@@ -64,7 +64,7 @@ export function initialBoard(random=Math.random){return initialBoards(random)[0]
 
 /** Never turn a mathematically computable derivative into an inert D symbol.
  * No fixed AST or display length cap is applied. */
-export const MAX_EXPRESSION_SIZE=24;
+export const MAX_EXPRESSION_SIZE=20;
 function checkComplexity(after,before){
  const size=expressionSize(after),old=expressionSize(before);
  if(size>MAX_EXPRESSION_SIZE&&size>old)throw new Unsupported('式が複雑すぎます。より簡潔な演算を選択してください。');
@@ -140,7 +140,7 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53||!state.rules59){
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53||!state.rules59||!state.rules60){
     const oldConvert=id=>({
       SHIFT:'AFFINE',SCALE:'AFFINE',REFLECT:'AFFINE',PLUS_C:'CONST_ADD',
       SQRT:'POWER',SQUARE:'POWER',RECIP:'POWER',
@@ -166,7 +166,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;state.rules59=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;state.rules59=true;state.rules60=true;
   }
   // Old saves may have occupied up to six slots. Preserve ordinary bases and
   // earliest awakened seals; removed seals remain recorded as achievements.
@@ -187,7 +187,7 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   // The hand is random and independent of the chosen problem/kernel.
   // No problem-specific card or awakening is guaranteed.
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,rules59:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,rules59:true,rules60:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
@@ -310,7 +310,12 @@ function opSingle(id,basis,move,partner) {
 function awakeningFieldEffect(card,e){
  switch(card.effect){
  case 'infiniteDerivative':return infiniteDerivative(e);
- case 'limit':return opSingle(card.limitType,e,{side:'two'},null);
+ case 'limit':return opSingle(card.limitType,e,{side:card.side||'two'},null);
+ case 'parity':return linearScale(add(e,linearScale(substituteNegX(e),card.sign)),.5);
+ case 'diffShift':return add(safeDerivative(e),linearScale(e,card.sign));
+ case 'diff2Shift':return add(safeDerivative(safeDerivative(e)),linearScale(e,-1));
+ case 'integral':return advancedOperation('INT_HALF',e,card.interval);
+ case 'modulus':return complexOperation(e,'modulus');
  case 'derivative':{let v=e;for(let k=0;k<card.n;k++)v=safeDerivative(v);return v;}
  case 'imag':return opSingle('AW_IM',e,{},null);
  case 'real':return opSingle('AW_RE',e,{},null);
@@ -807,22 +812,51 @@ function researchMove(s){
  // Prefer a complete affordable route, then a short useful construction.
  const score=r=>100-20*(r.remaining-1)-28*r.missing.length-(s.achievements?.[1-a]?.includes(r.goal)?3:0)+((keys.indexOf(r.goal)+salt%keys.length)%keys.length)*.12;
  routes.sort((a,b)=>score(b)-score(a));
- const r=routes.find(r=>r.remaining===1||board.length>=3&&(r.remaining<=4&&r.missing.length===0||r.remaining===2&&r.missing.length===1&&!r.sourceCard));
+ const r=routes.find(r=>r.remaining===1||board.length>=3&&(r.remaining<=4&&r.missing.length===0||r.remaining<=3&&r.missing.length===1&&!r.sourceCard));
  return r?(r.chain||r.move):null;
+}
+function tacticalMove(s,now,deadline,maxProbes){
+ const actor=s.turn,owner=1-actor,h=s.hands[actor],b=s.boards[owner],candidates=[],seen=new Set();
+ const push=(i,target,opts={})=>candidates.push({cardIndex:i,owner,target,...opts});
+ for(let i=0;i<h.length;i++){
+  const id=h[i],c=CARD_MAP[id];if(!c||seen.has(id))continue;seen.add(id);
+  if(c.kind==='global'&&s.pending?.phase!=='chain'){push(i,null);continue;}
+  if(s.pending?.phase==='chain'&&s.pending.owner!==owner)continue;
+  const targets=s.pending?.phase==='chain'?[s.pending.target]:b.map((_,j)=>j);
+  for(const t of targets){
+   if(c.base==='LIMIT'||['DIFF','LOG','INVERSE'].includes(id))push(i,t,c.fixed||{});
+   else if(c.base==='INTEGRAL'&&['all','zeroPlus','minusZero','symmetricX','laplace'].includes(c.fixed.integral))push(i,t,c.fixed);
+   else if(id==='COMPLEX_OP')for(const complexOp of ['imag','real'])push(i,t,{complexOp});
+   else if(['DIV','SUB','MUL','ADD'].includes(id))for(let j=0;j<b.length;j++)if(j!==t)push(i,t,{otherTarget:j});
+  }
+ }
+ const priority=m=>{const c=CARD_MAP[h[m.cardIndex]];return c.kind==='global'?0:c.base==='LIMIT'?1:['DIFF','LOG'].includes(c.id)?2:c.id==='DIV'?3:c.base==='INTEGRAL'?4:5;};
+ candidates.sort((a,b)=>priority(a)-priority(b));
+ let best=null,loss=0;
+ for(let i=0;i<candidates.length&&i<maxProbes&&now()<deadline;i++){
+  const m=candidates[i],p=preview(s,m);if(!p.ok)continue;
+  if(p.state.finished&&p.state.winner===actor)return {move:m,win:true,loss:b.length};
+  const erased=b.length-p.state.boards[owner].length;
+  if(erased>loss){best=m;loss=erased;}
+ }
+ return best?{move:best,win:false,loss}:null;
 }
 export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
  if(s.finished||!s.hands[s.turn].length&&!awakenings(s,s.turn).length)return s.pending?{pass:true}:null;
  // Check each held seal before pursuing another awakening.
  if(s.pending?.phase!=='chain'){
-  let best=null,loss=1;
+  let best=null,loss=0;
   for(const offering of awakenings(s,s.turn)){
    const m={cardIndex:-1,owner:1-s.turn,target:null,offering,offeringOp:AWAKENING_EFFECTS[offering].op},p=preview(s,m);
    if(p.ok&&p.state.finished&&p.state.winner===s.turn){onProgress?.(m);return m;}
    if(p.ok&&p.effect.erased>loss){best=m;loss=p.effect.erased;}
   }
-  if(best){onProgress?.(best);return best;}
+  if(best&&(loss>=2||occupiedSlots(s,s.turn)>=MAX_DIMENSION||s.boards[s.turn].length===1)){onProgress?.(best);return best;}
  }
- const research=researchMove(s);if(research){onProgress?.(research);return research;}
+ const tactical=tacticalMove(s,now,now()+Math.min(120,timeMs??120),Math.min(48,Math.max(12,Math.floor((workBudget??120)/2))));
+ if(tactical?.win||tactical?.loss>=2){onProgress?.(tactical.move);return tactical.move;}
+ const research=researchMove(s);if(research&&s.boards[s.turn].length>=2){onProgress?.(research);return research;}
+ if(tactical&&s.boards[s.turn].length>=2){onProgress?.(tactical.move);return tactical.move;}
  const cfg=STRATEGY[s.difficulty]||STRATEGY.normal,seed=publicSeed(s),actor=s.turn,random=seeded(seed^0x5e4a8712);
  const duration=timeMs??cfg.ms,start=now(),deadline=start+duration,limit=workBudget??cfg.budget;let work=0,ceiling=limit,phaseDeadline=deadline;
  const stop=()=>work>=ceiling||now()>=phaseDeadline;

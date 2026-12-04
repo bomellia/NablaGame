@@ -1,6 +1,6 @@
-import {x,constant as n,fn,pow,add,mul,div,complex,fromCard,simplify,display} from './game-math.js?v=0.59';
-import {CARD_MAP,FUNCTION_CARDS,INTEGRAL_MODES,SIGMA_MODES,MAX_DIMENSION,fixedCardId} from './cards.js?v=0.59';
-import {ACHIEVEMENTS} from './special-values.js?v=0.54';
+import {x,constant as n,fn,pow,add,mul,div,complex,fromCard,simplify,display} from './game-math.js?v=0.60';
+import {CARD_MAP,FUNCTION_CARDS,INTEGRAL_MODES,SIGMA_MODES,MAX_DIMENSION,fixedCardId} from './cards.js?v=0.60';
+import {ACHIEVEMENTS} from './special-values.js?v=0.60';
 const X=x(),Q=pow(X,2),R=pow(X,-1),R2=pow(X,-2),negQ=mul(n(-1),Q),gauss=fromCard('GAUSS'),sin=fromCard('SIN'),sinc=div(sin,X),negExp=fromCard('NEGEXP'),oddX=add(mul(n(2),X),n(-1)),oddR=pow(oddX,-1),oneMinus=add(n(1),mul(n(-1),X)),betaKernel=pow(oneMinus,-.5),cLinear=fromCard('C_LINEAR'),cRecip=fromCard('C_RECIP'),cauchy=fromCard('CAUCHY'),atan=fn('atan',X);
 const edge=(id,from,to,opts={},material=null)=>({id:fixedCardId(id,opts),from:simplify(from),to:simplify(to),opts,material});
 const route=(goal,...steps)=>({goal,steps});
@@ -17,7 +17,29 @@ const neg= edge('CONST_MUL',Q,negQ,{a:-1}),exp=edge('EXP_OP',negQ,gauss);
 const betaShift=affine(X,oneMinus,-1,1),betaPower=power(oneMinus,betaKernel,-.5);
 const sumBasel=sigma(R2,basel,'sum'),sumLeib=sigma(oddR,pi4,'alternating'),sumAlt=sigma(R,n(Math.LN2),'alternating');
 const gaussInt=integ(gauss,sqrtpi,'all'),dirInt=integ(sinc,pi2,'zeroPlus');
+const R4=pow(X,-4),cos=fromCard('COS'),ex=fromCard('EXP'),exM=add(ex,n(-1)),cosM=add(cos,n(-1)),Xp=add(X,n(1)),logP=fn('log',Xp),sinQ=fn('sin',Q);
+const zeroLimit=(from,to)=>edge('LIMIT',from,to,{limitType:'LIM_ZERO',side:'two'});
+const addConst=(from,to,C)=>edge('CONST_ADD',from,to,{C});
 export const AWAKENING_ROUTES=[
+ route('zeta4',q,power(Q,R4,-2),sigma(R4,n(Math.PI**4/90),'sum')),
+ route('zeta4',recip,sigma(R,Z,'powerSum'),ev(Z,n(Math.PI**4/90),4)),
+ route('zeta4',sigma(n(1),Z,'weighted'),ev(Z,n(Math.PI**4/90),4)),
+ route('eta2',power(X,R2,-2),sigma(R2,n(Math.PI**2/12),'alternating')),
+ route('eta2',recip,sigma(R,Eta,'powerAlternating'),ev(Eta,n(Math.PI**2/12),2)),
+ route('eta2',sigma(n(1),Eta,'weightedAlternating'),ev(Eta,n(Math.PI**2/12),2)),
+ route('beta3',recip,odd,sigma(oddR,Beta,'powerAlternating'),ev(Beta,n(Math.PI**3/32),3)),
+ route('gamma3',integ(negExp,G,'weightedInfinite'),ev(G,n(2),3)),
+ route('gamma3',affine(ex,negExp,-1,0),integ(negExp,G,'weightedInfinite'),ev(G,n(2),3)),
+ route('zetaNeg1',sigma(n(1),Z,'weighted'),ev(Z,n(-1/12),-1)),
+ route('zetaNeg1',recip,sigma(R,Z,'powerSum'),ev(Z,n(-1/12),-1)),
+ route('cauchyReal',integ(cauchy,n(Math.PI),'all')),
+ route('cauchyReal',q,addConst(Q,add(Q,n(1)),1),power(add(Q,n(1)),cauchy,-1),integ(cauchy,n(Math.PI),'all')),
+ route('fresnelSin',q,edge('COMPOSE',Q,sinQ,{direction:'cardOverBasis'},'SIN'),integ(sinQ,n(Math.sqrt(Math.PI/8)),'zeroPlus')),
+ route('laplaceSin',integ(sin,cauchy,'laplace')),
+ route('laplaceCos',integ(cos,mul(X,cauchy),'laplace')),
+ route('expLimit',addConst(ex,exM,-1),edge('DIV',exM,div(exM,X),{},'X'),zeroLimit(div(exM,X),n(1))),
+ route('cosLimit',addConst(cos,cosM,-1),edge('DIV',cosM,div(cosM,Q),{},'X2'),zeroLimit(div(cosM,Q),n(-.5))),
+ route('logLimit',addConst(X,Xp,1),edge('LOG',Xp,logP),edge('DIV',logP,div(logP,X),{},'X'),zeroLimit(div(logP,X),n(1))),
  route('basel',q,qrecip,sumBasel),
  route('basel',power(X,R2,-2),sumBasel),
  route('basel',q,qrecip,sigma(R2,Z2,'weighted'),ev(Z2,basel,0)),
