@@ -1,15 +1,17 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.53';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES} from './cards.js?v=0.54';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.53';
-import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.53';
-import {ACHIEVEMENTS,AWAKENING_CAP,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.53';
-import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.53';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt} from './game-math.js?v=0.54';
+import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.54';
+import {ACHIEVEMENTS,OFFERINGS,virtualCards,achievementFor} from './awakening.js?v=0.54';
+import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.54';
 export {ACHIEVEMENTS,OFFERINGS,routeLabel};
 export function moveCard(s,move){
  return move?.offering!=null?(virtualCards[move.offeringOp]||CARD_MAP[move.offeringOp]):CARD_MAP[s.hands[s.turn][move?.cardIndex]];
 }
 const awakenings=(s,p)=>s.awakened?.[p]||[];
+// Occupancy and survival rank are distinct: only ordinary bases determine rank.
+export const occupiedSlots=(s,p)=>s.boards[p].length+awakenings(s,p).length;
 const copy = obj => JSON.parse(JSON.stringify(obj));
 function shuffle(items,random=Math.random) {
   const a=[...items];for(let i=a.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;
@@ -88,7 +90,7 @@ function hasLegacyLimit(e){
 /** Restore saved games made by older, less aggressive formula simplifiers. */
 export function normalizeGame(game){
   const state=copy(game);
-  state.awakened=[0,1].map(p=>[...new Set((game.awakened?.[p]||[]).filter(id=>Object.hasOwn(ACHIEVEMENTS,id)))].slice(0,AWAKENING_CAP));
+  state.awakened=[0,1].map(p=>[...new Set((game.awakened?.[p]||[]).filter(id=>Object.hasOwn(ACHIEVEMENTS,id)))]);
   state.achievements=[0,1].map(p=>[...new Set([...(game.achievements?.[p]||[]),...state.awakened[p]].filter(id=>Object.hasOwn(ACHIEVEMENTS,id)))]);
   let removed=0;
   state.boards=state.boards.map(board=>{
@@ -165,6 +167,13 @@ export function normalizeGame(game){
     }
     state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;
   }
+  // Old saves may have occupied up to six slots. Preserve ordinary bases and
+  // earliest awakened seals; removed seals remain recorded as achievements.
+  for(let p=0;p<2;p++){
+    const room=Math.max(0,MAX_DIMENSION-state.boards[p].length),excess=state.awakened[p].length-room;
+    if(excess>0){state.awakened[p]=state.awakened[p].slice(0,room);state.log=Array.isArray(state.log)?state.log:[];state.log.unshift(`${p===0?'あなた':'COM'}：共有枠への移行により覚醒魔法陣${excess}個を除外しました（達成記録は保持）。`);state.log=state.log.slice(0,16);}
+  }
+  state.rules54=true;
   if(state.pending?.phase==='bonus'&&!state.pending.bonusCount)state.pending.bonusCount=1;
   state.version=14;
   return state;
@@ -177,7 +186,7 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   // The hand is random and independent of the chosen problem/kernel.
   // No problem-specific card or awakening is guaranteed.
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
@@ -201,7 +210,7 @@ export function validate(s,move) {
   if(opTargetRequired(card.kind) && !(card.kind==='global')) {
     if(!Number.isInteger(move.target)||move.target<0||move.target>=s.boards[move.owner].length)throw new Unsupported('対象の基底を選んでください');
   }
-  if(card.kind==='function'&&s.boards[move.owner].length>=MAX_DIMENSION)throw new Unsupported('次元上限は4です');
+  if(card.kind==='function'&&occupiedSlots(s,move.owner)>=MAX_DIMENSION)throw new Unsupported('魔法陣の共有枠（通常＋覚醒）は4個までです');
   if(card.kind==='boardBinary'){
    if(move.owner===actor&&Number.isInteger(move.partnerIndex)&&move.partnerIndex>=0){
     if(move.partnerIndex===move.cardIndex||!FUNCTION_CARDS.includes(s.hands[actor][move.partnerIndex]))throw new Unsupported('別の関数カードが必要です');
@@ -378,7 +387,7 @@ export function applyMove(s,move,trace=null) {
     const partner=handPartner?fromCard(s.hands[actor][move.partnerIndex]):card.kind==='boardBinary'?own[move.otherTarget]:null;
     let after=simplify(opSingle(id,own[move.target],move,partner));
     if(!after)throw new Unsupported('演算結果を確定できません');
-    if(move.owner===actor&&move.offering==null&&ns.awakened[actor].length<AWAKENING_CAP){
+    if(move.owner===actor&&move.offering==null){
      const achievement=achievementFor(id,own[move.target],move,after);
      if(achievement&&!ns.achievements[actor].includes(achievement)){
       earned=achievement;ns.awakened[actor].push(achievement);ns.achievements[actor].push(achievement);
@@ -453,6 +462,7 @@ export function legalMoves(s,{limit=2500,perCardOwner=Infinity,includeState=fals
     if(!card||s.pending&&card.kind==='function'||s.pending?.phase==='chain'&&card.kind==='global')continue;
     for(let owner=0;owner<2;owner++) {
       if(['research','sigma','evaluate'].includes(card.kind)&&owner!==s.turn)continue;
+      if(card.kind==='function'&&occupiedSlots(s,owner)>=MAX_DIMENSION)continue;
       if(s.pending?.phase==='chain'&&owner!==s.pending.owner)continue;
       let accepted=0;
       const indices=s.pending?.phase==='chain'?[s.pending.target]:card.kind==='function'||card.kind==='global'?[null]:s.boards[owner].map((_,j)=>j);
@@ -549,7 +559,7 @@ function scoreMove(state,move,after,difficulty,threat) {
   const defense=state.boards[a].length===1?23:state.boards[a].length===2?16:12;
   const risk=threat?boardRisk(after.boards[enemy],threat)-boardRisk(after.boards[a],threat):0;
   const bonus=after.turn===a&&after.pending?.phase==='bonus'?2.2:0;
-  const raw=otherDelta*14+ownDelta*defense+18*(awakenings(after,a).length-awakenings(state,a).length)+0.9*(ownValue-oppValue)+risk*2.1+bonus-used*.45-(unchanged?5:0);
+  const raw=otherDelta*14+ownDelta*defense+14*(awakenings(after,a).length-awakenings(state,a).length)+0.9*(ownValue-oppValue)+risk*2.1+bonus-used*.45-(unchanged?5:0);
   if(difficulty==='easy') return raw*.3+Math.random()*15;
   if(difficulty==='hard') return raw+Math.random()*1.3;
   return raw+Math.random()*5;
@@ -666,7 +676,7 @@ function createStrategicEvaluator(stop){
   if(s.finished)return s.winner===actor?10000:s.winner===1-actor?-10000:0;
   const a=s.boards[actor],b=s.boards[1-actor];
   const strength=d=>[0,0,24,38,49][d]??49;
-  return strength(a.length)-strength(b.length)+18*(awakenings(s,actor).length-awakenings(s,1-actor).length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact))+2*(routePotential(a,s.achievements?.[actor])-routePotential(b,s.achievements?.[1-actor]));
+  return strength(a.length)-strength(b.length)+14*(awakenings(s,actor).length-awakenings(s,1-actor).length)+.9*(a.reduce((v,e)=>v+valueOf(e),0)-b.reduce((v,e)=>v+valueOf(e),0))+1.7*(risk(b,exact)-risk(a,exact))+2*(routePotential(a,s.achievements?.[actor])-routePotential(b,s.achievements?.[1-actor]));
  };
 }
 function sameBoard(a,b){return JSON.stringify(a.boards)===JSON.stringify(b.boards);}
@@ -773,8 +783,8 @@ export function awakeningRoutes(s,actor=s.turn){
 }
 function researchMove(s){
  const a=s.turn,board=s.boards[a];
- if(board.length<2||awakenings(s,a).length>=AWAKENING_CAP||s.pending?.phase==='bonus'||s.pending?.phase==='chain'&&s.pending.owner!==a)return null;
- if(board.length===2&&s.boards[1-a].length>2&&!s.pending)return null;
+ if(board.length<2||s.pending?.phase==='bonus'||s.pending?.phase==='chain'&&s.pending.owner!==a)return null;
+ if(board.length===2&&(s.boards[1-a].length>2||awakenings(s,a).length>0)&&!s.pending)return null;
  const routes=awakeningRoutes(s,a).filter(r=>r.legal&&!r.achieved);
  const salt=publicSeed(s),keys=Object.keys(ACHIEVEMENTS);
  // Prefer a complete affordable route, then a short useful construction.

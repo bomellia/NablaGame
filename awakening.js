@@ -1,7 +1,8 @@
-import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.53';
-import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.53';
+import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.54';
+import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.54';
 export {ACHIEVEMENTS};
-export const AWAKENING_CAP=2;
+// Compatibility export: the only cap is now the shared four-slot field.
+export const AWAKENING_CAP=4;
 export const OFFERINGS=['LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF','AW_INTEGRATE','AW_RE','AW_IM'];
 export const virtualCards={AW_INTEGRATE:{id:'AW_INTEGRATE',label:'∫ⁿ',kind:'repeatIntegral'},AW_RE:{id:'AW_RE',label:'Re',kind:'single'},AW_IM:{id:'AW_IM',label:'Im',kind:'single'}};
 const X=x(),eq=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
