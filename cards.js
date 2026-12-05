@@ -9,7 +9,7 @@ export const CARDS = [
   {id:'SIGMA',label:'Σ',kind:'sigma',count:0,description:'通常・交代、または n⁻ˣ 重み付き級数（自分の場）'},
   {id:'EVAL',label:'f(a)',kind:'evaluate',count:8,description:'自分の場で値を代入（確定結果のみ）'},
   {id:'CONST_ADD',label:'+C',kind:'constant',count:4,description:'f(x)+C'},
-  {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)、または代表係数を1に正規化'},
+  {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)'},
 
   {id:'ZERO',label:'0',kind:'function',count:0,description:'基底0の追加／乗除算の材料'},
   {id:'ONE',label:'1',kind:'function',count:3,description:'基底1の追加／乗除算の材料'},
@@ -105,9 +105,38 @@ const splitSpecs=[
  ['SIGMA','POWER','Σ f(n)ˣ','\\sum f(n)^x',{sigma:'powerSum'},2],
  ['SIGMA','POWER_ALT','Σ± f(n)ˣ','\\sum(-1)^{n-1}f(n)^x',{sigma:'powerAlternating'},2]
 ];
-for(const [base,suffix,label,latex,fixed,count=1] of splitSpecs)CARDS.push({id:base+'_'+suffix,base,kind:base.toLowerCase(),label,latex,fixed,count,description:label+'：演算形式固定'});
+const groupId=(base,o)=>{
+ if(base==='LIMIT')return o.limitType;
+ if(base==='INTEGRAL'){
+  if(o.integral==='indef')return 'INTEGRATE';
+  if(['unit','zeroPlus','minusZero','onePlus','xPlus','minusX'].includes(o.integral))return 'INT_HALF';
+  if(['all','symmetricX'].includes(o.integral))return 'INT_ALL';
+  if(['lineReal','lineImag','lineDiag','circleHalf','circleOne','circleTwo'].includes(o.integral))return 'PATH_INT';
+ }
+ return null;
+};
+for(const [base,suffix,label,latex,fixed,count=1] of splitSpecs){
+ const id=base+'_'+suffix,g=groupId(base,fixed);
+ CARDS.push({id,base,kind:base.toLowerCase(),label,latex,fixed,count:g?0:count,group:g,description:label+'：演算形式固定'});
+ if(g){
+  const card=CARDS.find(c=>c.id===g);
+  card.base=base;card.kind=base.toLowerCase();card.count+=count;
+  // Preserve the v0.61 card inventory in both deck modes.
+  delete card.expansion;
+  card.modes??=[];card.modes.push(fixed);
+ }
+}
+for(const c of CARDS.filter(c=>c.modes)){
+ if(c.modes.length===1)c.fixed=c.modes[0];
+ if(c.id==='INT_HALF')c.label='∫ₐᵇ';
+ if(c.id==='INT_ALL')c.label='∫₋ₐᵃ';
+ if(c.id==='PATH_INT')c.label='∫C';
+}
+export const groupedCardId=id=>CARDS.find(c=>c.id===id)?.group||id;
+export function cardModeOptions(card){return card.modes||[card.fixed].filter(Boolean);}
+
 export function fixedCardId(base,opts={}){
- return CARDS.find(c=>c.base===base&&Object.entries(c.fixed).every(([k,v])=>(opts[k]??(k==='side'?'two':undefined))===v))?.id||base;
+ return groupId(base,opts)||CARDS.find(c=>c.base===base&&c.fixed&&Object.entries(c.fixed).every(([k,v])=>(opts[k]??(k==='side'?'two':undefined))===v))?.id||base;
 }
 export const CARD_MAP = Object.fromEntries(CARDS.map(card=>[card.id,card]));
 export const CONSTANTS = [-2,-1,0,1,2];
@@ -141,7 +170,7 @@ export const integralInterval=(id,value)=>integralIntervals(id).find(i=>i.id===(
 export const POWERS=[-3,-2,-1,-.5,.5,2,3];
 export const AFFINE_SCALES=[-2,-1,-.5,.5,1,2,'i','-i'];
 export const AFFINE_SHIFTS=[-2,-1,0,1,2];
-export const SCALARS=['unit',-2,-1,.5,2];
+export const SCALARS=[-2,-1,.5,2];
 export const EVALUATION_POINTS=[-2,-1,0,.5,1,2,3,4,Math.PI,5,6,7,8];
 export const SIGMA_MODES=[['sum','Σ f(n)'],['alternating','Σ (−1)ⁿ⁻¹ f(n)'],['weighted','Σ f(n)/nˣ'],['weightedAlternating','Σ (−1)ⁿ⁻¹ f(n)/nˣ'],['powerSum','Σ f(n)ˣ'],['powerAlternating','Σ (−1)ⁿ⁻¹ f(n)ˣ']];
 export const LIMIT_TYPES=[['LIM_PLUS','+∞'],['LIM_MINUS','−∞'],['LIM_ZERO','0'],['LIMSUP','sup'],['LIMINF','inf']];
