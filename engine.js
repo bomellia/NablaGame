@@ -1,10 +1,10 @@
-import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.60';
+import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.61';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative,unitCoefficient} from './game-math.js?v=0.60';
-import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.60';
-import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.60';
-import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.60';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative,unitCoefficient} from './game-math.js?v=0.61';
+import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.61';
+import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.61';
+import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.61';
 export {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,routeLabel};
 export function moveCard(s,move){
  return move?.offering!=null?virtualCards[AWAKENING_EFFECTS[move.offering]?.op]:CARD_MAP[s.hands[s.turn][move?.cardIndex]];

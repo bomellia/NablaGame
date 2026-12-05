@@ -19,7 +19,7 @@ function ellipticInfo(name){
  return Number.isFinite(m)?{kind:match[1],trig:match[2].toLowerCase(),m}:null;
 }
 export {ellipticInfo};
-import {exactSpecial,specialNames} from './special-values.js?v=0.53';
+import {exactSpecial,specialNames} from './special-values.js?v=0.61';
 export function fn(name,arg){
  if(arg?.t==='n'&&specialNames.includes(name)){const v=exactSpecial(name,arg.v);if(v!==undefined)return n(v);throw new base.Unsupported('No certified special value at this point.');}
  if(name==='exp'&&arg?.t==='f'&&arg.f==='log')return arg.arg;

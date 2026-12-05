@@ -1,10 +1,10 @@
-import {researchPoints,exactSpecial,specialNames} from './special-values.js?v=0.60';
+import {researchPoints,exactSpecial,specialNames} from './special-values.js?v=0.61';
 /* Game-level complex arithmetic and certified transform rules.
    Real symbolic core is intentionally retained; unsupported complex branches
    and transform/integral forms are refused rather than guessed. */
-import * as R from './symbolic-extended.js?v=0.53';
+import * as R from './symbolic-extended.js?v=0.61';
 import {asymptoticLimit,periodicRange,trigExtrema,trigSumPoleSigns,trigLocalLimit,hasRealTail} from './asymptotic.js?v=0.46';
-export * from './symbolic-extended.js?v=0.49';
+export * from './symbolic-extended.js?v=0.61';
 const n=R.constant,X=R.x,Z=()=>n(0),O=()=>n(1);
 const fail=msg=>{throw new R.Unsupported(msg);};
 const zero=e=>e?.t==='n'&&e.v===0;

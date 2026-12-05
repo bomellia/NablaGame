@@ -1,9 +1,9 @@
 // The exact same square viewBox and outer rim as ordinary seals.
 // Geometry is deterministic, not a game statistic. All artwork stays inside r=79.
-import {AWAKENING_EFFECTS} from './awakening.js?v=0.60';
-import {ACHIEVEMENTS} from './special-values.js?v=0.60';
-import {rune} from './sigil.js?v=0.54';
-import {mathMarkup,escapeText as esc} from './latex.js?v=0.60';
+import {AWAKENING_EFFECTS} from './awakening.js?v=0.61';
+import {ACHIEVEMENTS} from './special-values.js?v=0.61';
+import {rune} from './sigil.js?v=0.61';
+import {mathMarkup,escapeText as esc} from './latex.js?v=0.61';
 const designs={
  zeta4:['series',12,'#e6cc94'],eta2:['series',9,'#e5b58b'],beta3:['series',7,'#a7d5c0'],gamma3:['special',7,'#e3ad91'],zetaNeg1:['special',9,'#baa6ed'],cauchyReal:['integral',10,'#b5dfce'],fresnelSin:['integral',9,'#d6b8df'],laplaceSin:['integral',5,'#c8cb8f'],laplaceCos:['integral',7,'#9fbcdc'],expLimit:['limit',5,'#f1b586'],cosLimit:['limit',6,'#b8d8a8'],logLimit:['limit',8,'#c0badf'],
  basel:['series',6,'#f4d27f'],alternating:['series',8,'#e8bd76'],leibniz:['series',10,'#f4e0a2'],trivialzero:['series',4,'#e4bced'],

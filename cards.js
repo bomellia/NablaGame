@@ -142,7 +142,7 @@ export const POWERS=[-3,-2,-1,-.5,.5,2,3];
 export const AFFINE_SCALES=[-2,-1,-.5,.5,1,2,'i','-i'];
 export const AFFINE_SHIFTS=[-2,-1,0,1,2];
 export const SCALARS=['unit',-2,-1,.5,2];
-export const EVALUATION_POINTS=[-2,-1,0,.5,1,2,3,4,Math.PI];
+export const EVALUATION_POINTS=[-2,-1,0,.5,1,2,3,4,Math.PI,5,6,7,8];
 export const SIGMA_MODES=[['sum','Σ f(n)'],['alternating','Σ (−1)ⁿ⁻¹ f(n)'],['weighted','Σ f(n)/nˣ'],['weightedAlternating','Σ (−1)ⁿ⁻¹ f(n)/nˣ'],['powerSum','Σ f(n)ˣ'],['powerAlternating','Σ (−1)ⁿ⁻¹ f(n)ˣ']];
 export const LIMIT_TYPES=[['LIM_PLUS','+∞'],['LIM_MINUS','−∞'],['LIM_ZERO','0'],['LIMSUP','sup'],['LIMINF','inf']];
 export const INTEGRAL_MODES=[['indef','∫ dx'],['unit','0 → 1'],...Object.values(INTEGRAL_INTERVALS).flat().map(v=>[v.id,v.label]),['weightedInfinite','∫₀∞ tˣ⁻¹ f(t) dt'],['weightedUnit','∫₀¹ tˣ⁻¹ f(t) dt'],['laplace','∫₀∞ e⁻ˣᵗ f(t) dt'],['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];

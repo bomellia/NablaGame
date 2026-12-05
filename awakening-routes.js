@@ -1,6 +1,6 @@
-import {x,constant as n,fn,pow,add,mul,div,complex,fromCard,simplify,display} from './game-math.js?v=0.60';
-import {CARD_MAP,FUNCTION_CARDS,INTEGRAL_MODES,SIGMA_MODES,MAX_DIMENSION,fixedCardId} from './cards.js?v=0.60';
-import {ACHIEVEMENTS} from './special-values.js?v=0.60';
+import {x,constant as n,fn,pow,add,mul,div,complex,fromCard,simplify,display} from './game-math.js?v=0.61';
+import {CARD_MAP,FUNCTION_CARDS,INTEGRAL_MODES,SIGMA_MODES,MAX_DIMENSION,fixedCardId} from './cards.js?v=0.61';
+import {ACHIEVEMENTS} from './special-values.js?v=0.61';
 const X=x(),Q=pow(X,2),R=pow(X,-1),R2=pow(X,-2),negQ=mul(n(-1),Q),gauss=fromCard('GAUSS'),sin=fromCard('SIN'),sinc=div(sin,X),negExp=fromCard('NEGEXP'),oddX=add(mul(n(2),X),n(-1)),oddR=pow(oddX,-1),oneMinus=add(n(1),mul(n(-1),X)),betaKernel=pow(oneMinus,-.5),cLinear=fromCard('C_LINEAR'),cRecip=fromCard('C_RECIP'),cauchy=fromCard('CAUCHY'),atan=fn('atan',X);
 const edge=(id,from,to,opts={},material=null)=>({id:fixedCardId(id,opts),from:simplify(from),to:simplify(to),opts,material});
 const route=(goal,...steps)=>({goal,steps});

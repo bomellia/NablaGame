@@ -1,5 +1,5 @@
-import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.60';
-import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.60';
+import {ACHIEVEMENTS,researchPoints} from './special-values.js?v=0.61';
+import {x,constant as n,fn,pow,mul,div,add,compose,simplify,complex} from './game-math.js?v=0.61';
 export {ACHIEVEMENTS};
 // Compatibility export: the only cap is now the shared four-slot field.
 export const AWAKENING_CAP=4;
