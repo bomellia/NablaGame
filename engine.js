@@ -378,6 +378,8 @@ function normalizeBasisMove(s,move,trace){
  const before=s.boards[a][i],after=unitCoefficient(before);
  if(JSON.stringify(simplify(before))===JSON.stringify(after))throw new Unsupported('係数は既に1です');
  const ns=copy(s);ns.boards[a][i]=after;
+ // Free rescaling must not create an overloaded seal or cost a turn.
+ if(formulaLoad(after)>=SHORT_THRESHOLD&&formulaLoad(after)>formulaLoad(before))throw new Unsupported('Normalization would overload this seal.');
  if(reduceBasis(ns.boards[a]).kept.length!==s.boards[a].length)throw new Unsupported('基底数を維持できないため正規化できません');
  ns.log.unshift((a===0?'あなた':'COM')+'：係数正規化 ／ '+display(before)+' → '+display(after));ns.log=ns.log.slice(0,16);
  if(trace){trace.result=[after];trace.erased=0;trace.removed=[];trace.normalized=true;}
@@ -459,7 +461,7 @@ export function applyMove(s,move,trace=null) {
   // Evaluate overload before linear-dependence elimination. Only rewritten seals
   // can short; unmodified legacy seals and awakened seals are unaffected.
   const changed=card.kind==='global'?own.map((_,i)=>i).filter(i=>JSON.stringify(own[i])!==JSON.stringify(s.boards[move.owner][i])):card.kind==='function'?[own.length-1]:earned?[]:[move.target];
-  const shorts=[];for(const index of changed){const expr=own[index],load=formulaLoad(expr);if(load>=SHORT_THRESHOLD){shorts.push({owner:move.owner,index,expr,load,before:formulaLoad(s.boards[move.owner][index])});own[index]=constant(0);}}
+  const shorts=[];for(const index of changed){const expr=realRepresentative(simplify(own[index])),load=formulaLoad(expr);if(load>=SHORT_THRESHOLD){shorts.push({owner:move.owner,index,expr,load,before:formulaLoad(s.boards[move.owner][index])});own[index]=constant(0);}}
   let backlash=null;
   if(shorts.length&&move.owner!==actor&&ns.boards[actor].length){const board=ns.boards[actor];let index=0;for(let i=1;i<board.length;i++)if(formulaLoad(board[i])>formulaLoad(board[index]))index=i;backlash={owner:actor,index,expr:board[index],load:formulaLoad(board[index])};board.splice(index,1);}
   if(trace){trace.shorts=shorts;trace.backlash=backlash;}
