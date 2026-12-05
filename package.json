@@ -1,6 +1,6 @@
 {
   "name": "nabla-solo-prototype",
-  "version": "0.63.0",
+  "version": "0.64.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -16,6 +16,7 @@
     "test:v60": "node --test tests/v60.test.mjs",
     "test:v61": "node --test tests/v61.test.mjs",
     "test:v62": "node --test tests/v62.test.mjs",
-    "test:v63": "node --test tests/v63.test.mjs"
+    "test:v63": "node --test tests/v63.test.mjs",
+    "test:v64": "node --test tests/v64.test.mjs"
   }
 }

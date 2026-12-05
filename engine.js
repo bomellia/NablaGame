@@ -5,7 +5,8 @@ import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse,
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.61';
 import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.61';
 import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.62';
-export {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,routeLabel};
+import {formulaLoad,SHORT_THRESHOLD} from './complexity.js?v=0.64';
+export {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,routeLabel,formulaLoad,SHORT_THRESHOLD};
 export function moveCard(s,move){
  return move?.offering!=null?virtualCards[AWAKENING_EFFECTS[move.offering]?.op]:CARD_MAP[s.hands[s.turn][move?.cardIndex]];
 }
@@ -62,13 +63,8 @@ export function initialBoards(random=Math.random){
 }
 export function initialBoard(random=Math.random){return initialBoards(random)[0];}
 
-/** Never turn a mathematically computable derivative into an inert D symbol.
- * No fixed AST or display length cap is applied. */
-export const MAX_EXPRESSION_SIZE=20;
-function checkComplexity(after,before){
- const size=expressionSize(after),old=expressionSize(before);
- if(size>MAX_EXPRESSION_SIZE&&size>old){const error=new Unsupported('式が複雑すぎます。より簡潔な演算を選択してください。');error.complexity={before:old,after:size,max:MAX_EXPRESSION_SIZE};throw error;}
-}
+// Legacy export retained; gameplay uses the formula-load rule.
+export const MAX_EXPRESSION_SIZE=SHORT_THRESHOLD;
 function safeDerivative(e){
  const value=simplify(derivative(simplify(e)));
  if(containsUnevaluatedDerivative(value))throw new Unsupported('微分結果を確定できません');
@@ -423,7 +419,7 @@ export function applyMove(s,move,trace=null) {
         let out;
         if(fieldOffering){stage='覚醒能力';out=simplify(awakeningFieldEffect(card,e));}
         else{out=safeDerivative(e);if(id==='DELTA'){stage='微分（2階）';out=safeDerivative(out);}out=simplify(out);}
-        stage='式の複雑さ制限';checkComplexity(out,e);
+        stage='計算結果';
         if(JSON.stringify(out)!==JSON.stringify(e))affected++;
         return out;
       }catch(error){
@@ -453,13 +449,21 @@ export function applyMove(s,move,trace=null) {
       earned=achievement;ns.awakened[actor].push(achievement);ns.achievements[actor].push(achievement);
      }
     }
-    if(!earned)checkComplexity(after,own[move.target]);
+
     own[move.target]=earned?constant(0):after;
     if(trace){trace.result=[after];if(earned)trace.awakening=earned;}
     info=`${before} → ${logText(after)}`;
     if(handPartner)used.push(move.partnerIndex);
   }
   const preCount=own.length;
+  // Evaluate overload before linear-dependence elimination. Only rewritten seals
+  // can short; unmodified legacy seals and awakened seals are unaffected.
+  const changed=card.kind==='global'?own.map((_,i)=>i).filter(i=>JSON.stringify(own[i])!==JSON.stringify(s.boards[move.owner][i])):card.kind==='function'?[own.length-1]:earned?[]:[move.target];
+  const shorts=[];for(const index of changed){const expr=own[index],load=formulaLoad(expr);if(load>=SHORT_THRESHOLD){shorts.push({owner:move.owner,index,expr,load,before:formulaLoad(s.boards[move.owner][index])});own[index]=constant(0);}}
+  let backlash=null;
+  if(shorts.length&&move.owner!==actor&&ns.boards[actor].length){const board=ns.boards[actor];let index=0;for(let i=1;i<board.length;i++)if(formulaLoad(board[i])>formulaLoad(board[index]))index=i;backlash={owner:actor,index,expr:board[index],load:formulaLoad(board[index])};board.splice(index,1);}
+  if(trace){trace.shorts=shorts;trace.backlash=backlash;}
+  if(shorts.length)info+=' / SHORT '+shorts.map(z=>String(z.index+1).padStart(2,'0')+' ('+z.load+')').join(', ')+(backlash?' / BACKLASH '+String(backlash.index+1).padStart(2,'0'):'');
   // Board arithmetic changes the first operand only. Keep every unaffected
   // independent direction before testing the rewritten target for dependence.
   let resolved;
@@ -471,7 +475,7 @@ export function applyMove(s,move,trace=null) {
   }else resolved=reduceBasis(own);
   ns.boards[move.owner]=resolved.kept;
   const erased=preCount-resolved.kept.length;
-  if(trace){trace.erased=erased;trace.removed=resolved.removed.filter(i=>i<s.boards[move.owner].length);}
+  if(trace){trace.erased=erased;trace.removed=resolved.removed.filter(i=>i<s.boards[move.owner].length);trace.removedByOwner=[[],[]];trace.removedByOwner[move.owner]=trace.removed;if(backlash)trace.removedByOwner[actor]=[backlash.index];}
   const targetName=move.owner===0?'あなた':'COM';
   const actorName=actor===0?'あなた':'COM';
   ns.log.unshift(`${actorName}：${targetName}の場に ${card.kind==='interval'?'∫ '+integralInterval(id,move.interval).label:card.kind==='diffSign'?(move.diffSign===1?'D+1':'D−1'):card.label} ／ ${info}${erased?`（基底${erased}個消滅）`:''}`);
@@ -571,7 +575,7 @@ function valueOf(e) {
   let score=e.t==='n'?0.35:1;
   if(/arcsin|arccos|√|log|ln\|/.test(text))score+=0.55;
   if(/sin|cos|exp/.test(text))score+=0.3;
-  score-=Math.max(0,expressionSize(e)-8)*.07;
+  score-=Math.max(0,formulaLoad(e)-8)*.07+Math.max(0,formulaLoad(e)-24)*.18;
   return score;
 }
 function makeThreatEvaluator(){
@@ -605,7 +609,7 @@ function boardRisk(board,threat){
 }
 function scoreMove(state,move,after,difficulty,threat) {
   const a=state.turn, enemy=1-a;
-  if(after.finished){if(after.winner===a)return 10000;if(after.winner===enemy)return -10000;}
+  if(after.finished){if(after.winner===a)return 10000;if(after.winner===enemy)return -10000;return 0;}
   const ownDelta=after.boards[a].length-state.boards[a].length;
   const otherDelta=state.boards[enemy].length-after.boards[enemy].length;
   const ownValue=after.boards[a].reduce((acc,e)=>acc+valueOf(e),0);
@@ -871,7 +875,8 @@ function tacticalMove(s,now,deadline,maxProbes){
  for(let i=0;i<candidates.length&&i<maxProbes&&now()<deadline;i++){
   const m=candidates[i],p=preview(s,m);if(!p.ok)continue;
   if(p.state.finished&&p.state.winner===actor)return {move:m,win:true,loss:b.length};
-  const erased=b.length-p.state.boards[owner].length;
+  if(p.state.finished)continue;
+  const erased=b.length-p.state.boards[owner].length-(s.boards[actor].length-p.state.boards[actor].length);
   if(erased>loss){best=m;loss=erased;}
  }
  return best?{move:best,win:false,loss}:null;
@@ -884,7 +889,8 @@ export function chooseComMove(s,{timeMs,onProgress,now=Date.now,workBudget}={}){
   for(const offering of awakenings(s,s.turn)){
    const m={cardIndex:-1,owner:1-s.turn,target:null,offering,offeringOp:AWAKENING_EFFECTS[offering].op},p=preview(s,m);
    if(p.ok&&p.state.finished&&p.state.winner===s.turn){onProgress?.(m);return m;}
-   if(p.ok&&p.effect.erased>loss){best=m;loss=p.effect.erased;}
+   const net=p.ok?p.effect.erased-(s.boards[s.turn].length-p.state.boards[s.turn].length):0;
+   if(p.ok&&!p.state.finished&&net>loss){best=m;loss=net;}
   }
   if(best&&(loss>=2||occupiedSlots(s,s.turn)>=MAX_DIMENSION||s.boards[s.turn].length===1)){onProgress?.(best);return best;}
  }
