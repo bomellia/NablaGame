@@ -215,7 +215,20 @@ export function integrate(e,C=0){
   if(zero(du))continue;
   try{const k=quotient(rest,du);if(k.t==='n')return plus(times(k,F('abs',f.arg)),n(C));}catch{}
  }
- return R.integrate(e,C);
+ try{return R.integrate(e,C);}catch(error){if(!(error instanceof R.Unsupported||error instanceof RangeError))throw error;}
+ // Additional u-substitution: recognize f(u)u' by symbolic cancellation.
+ if(e.t==='a')return plus(...e.v.map(v=>integrate(v,0)),n(C));
+ for(const term of fs){
+  const u=term.t==='f'?term.arg:term.t==='p'?term.b:null;if(!u||u.t==='x'||u.t==='n')continue;
+  const du=simplify(derivative(u));if(zero(du))continue;
+  try{
+   const rest=times(...fs.filter(v=>v!==term)),ratio=simplify(quotient(rest,du));if(ratio.t!=='n')continue;
+   if(!equal(rest,times(ratio,du)))continue;
+   const kernel=term.t==='f'?F(term.f,X()):power(X(),term.e),p=R.integrate(kernel,0),candidate=simplify(add(linearScale(compose(p,u),ratio.v),n(C)));
+   if(equal(derivative(candidate),e))return candidate;
+  }catch(error){if(!(error instanceof R.Unsupported||error instanceof RangeError))throw error;}
+ }
+ fail('この積分は対応済みの初等関数・特殊関数で表せません');
 }
 // Pointwise limit of the n-th derivative; certify only known families.
 function polynomialTree(e){return e.t==='n'||e.t==='x'||e.t==='a'&&e.v.every(polynomialTree)||e.t==='m'&&e.v.every(polynomialTree)||e.t==='p'&&Number.isInteger(e.e)&&e.e>=0&&polynomialTree(e.b);}
@@ -349,7 +362,7 @@ function monomial(e,k){
  if(b.t==='p'&&b.b.t==='x'&&b.e===k)return c;
  return null;
 }
-function degree(e){return e.t==='x'?1:e.t==='p'&&e.b.t==='x'?e.e:e.t==='n'&&e.v===1?0:null;}
+function degree(e){return e.t==='x'?1:e.t==='p'&&e.b.t==='x'?e.e:e.t==='f'&&e.f==='sqrt'&&e.arg.t==='x'?.5:e.t==='n'&&e.v===1?0:null;}
 function gammaHalf(k){
  if(k===0)return 1;
  if(k===-.5)return Math.sqrt(Math.PI);
@@ -429,6 +442,17 @@ function fourier(e){
  if(m&&m.q!==null&&m.q<0&&[0,1].includes(m.p)){
   const a=-m.q,gaussian=times(n(m.c*Math.sqrt(Math.PI/a)),F('exp',times(n(-1/(4*a)),power(x,2))));
   return m.p===0?gaussian:mul(complex(Z(),n(-1/(2*a))),x,gaussian);
+ }
+ if(e.t==='p'&&e.e<-.5){
+  const den=quadraticParts(e.b),k=-e.e;
+  if(den&&den.a>0&&den.b===0&&den.c>0&&Number.isInteger(2*k)&&k<=12){
+   const g=gammaHalf(k-1),h=gammaHalf(k-1.5);
+   if(g!==null&&h!==null)return n(Math.sqrt(Math.PI)*h/(2*g*Math.sqrt(den.a)*den.c**(k-.5)));
+  }
+ }
+ const em=exponentialSequence(e);
+ if(em&&em.a<0&&em.p>=0&&Number.isInteger(em.p)){
+  const g=gammaHalf(em.p);if(g!==null)return n(em.c*Math.exp(em.b)*g/(-em.a)**(em.p+1));
  }
  if(e.t==='f'&&e.f==='exp'){
   const [c,b]=scalar(e.arg);
@@ -583,11 +607,52 @@ function positiveIntegral(e,mode){
   default:fail('未対応の積分区間');
  }
 }
+// Sign enclosure on the open interval (0,1). Endpoint integrability
+// is proved separately by one-sided limits of the primitive.
+function unitSign(e){
+ if(e.t==='n')return Number.isFinite(e.v)?bit(Math.sign(e.v)):0;
+ if(e.t==='x')return POS;
+ if(e.t==='a'){
+  const a=affineParts(e);
+  if(a){const l=a.b,r=a.a+a.b;if(l>=0&&r>=0&&(l>0||r>0))return POS;if(l<=0&&r<=0&&(l<0||r<0))return NEG;if(l===0&&r===0)return ZER;}
+  let m=ZER;for(const t of e.v){const z=unitSign(t);if(!z)return 0;m=signCombine(m,z,false);}return m;
+ }
+ if(e.t==='m'){let m=POS;for(const t of e.v){const z=unitSign(t);if(!z)return 0;m=signCombine(m,z,true);}return m;}
+ if(e.t==='p'){const m=unitSign(e.b),p=e.e;if(!m||p<0&&(m&ZER)||!Number.isInteger(p)&&(m&NEG))return 0;return p===0?POS:Number.isInteger(p)&&p%2!==0?m:(m&(NEG|POS)?POS:0)|(m&ZER?ZER:0);}
+ if(e.t==='f'){const m=unitSign(e.arg);if(!m)return 0;
+  if(['exp','cosh'].includes(e.f))return POS;
+  if(e.f==='sqrt')return m&NEG?0:m;
+  if(e.f==='abs')return (m&(NEG|POS)?POS:0)|(m&ZER?ZER:0);
+  if(e.f==='log')return m===POS?ANY:0;
+  if(e.f==='logabs')return m&ZER?0:ANY;
+  if(['sin','cos','atan','sinh','tanh','erf','erfi','Si','FresnelS','FresnelC'].includes(e.f))return ANY;
+ }
+ return 0;
+}
+function affineParts(e){
+ try{
+  const a=simplify(derivative(e));if(a.t!=='n')return null;
+  const b=simplify(compose(e,n(0)));if(b.t!=='n')return null;
+  if(!equal(e,plus(times(a,X()),b)))return null;
+  return {a:a.v,b:b.v};
+ }catch(error){if(error instanceof R.Unsupported||error instanceof RangeError)return null;throw error;}
+}
+function unitIntegral(e){
+ const x=X(),oneMinus=plus(O(),times(n(-1),x));
+ if(equal(e,power(oneMinus,-.5)))return n(2);
+ if(equal(e,power(plus(O(),times(n(-1),power(x,2))),-.5)))return n(Math.PI/2);
+ if(!unitSign(e))fail('区間 (0,1) の定義域を証明できません');
+ const p=integrate(e,0);
+ if(!unitSign(p))fail('区間内の原始関数の定義域を証明できません');
+ const right=boundaryValue(compose(p,plus(x,O())),'zero','minus');
+ return minus(right,boundaryValue(p,'zero','plus'));
+}
 export function intervalIntegral(e,mode){
  e=simplify(e);
  if(isC(e))return complex(intervalIntegral(e.re,mode),intervalIntegral(e.im,mode));
  const reflect=()=>simplify(substituteNegX(e));
  switch(mode){
+  case 'unit':return unitIntegral(e);
   case 'zeroPlus':case 'onePlus':case 'xPlus':return positiveIntegral(e,mode);
   case 'minusZero':return positiveIntegral(reflect(),'zeroPlus');
   case 'minusX':return simplify(substituteNegX(positiveIntegral(reflect(),'xPlus')));
@@ -658,32 +723,138 @@ export function researchTransform(e,mode){
 
 // Generic operators expose only the mathematical operation, never a goal name.
 // The two weighted modes use a fixed n^(-x) kernel; the symbolic AST remains univariate.
+// Structural recognizers for certified series and transform kernels.
+function quadraticParts(e){
+ try{
+  const d=simplify(derivative(e)),dd=simplify(derivative(d));
+  if(dd.t!=='n')return null;
+  const a=dd.v/2,b=simplify(compose(d,Z())),c=simplify(compose(e,Z()));
+  if(b.t!=='n'||c.t!=='n'||!equal(e,plus(times(n(a),power(X(),2)),times(b,X()),c)))return null;
+  return {a,b:b.v,c:c.v};
+ }catch(error){if(error instanceof R.Unsupported||error instanceof RangeError)return null;throw error;}
+}
+function exponentialSequence(e){
+ const factors=e.t==='m'?e.v:[e],ex=factors.filter(v=>v.t==='f'&&v.f==='exp');if(ex.length!==1)return null;
+ const ab=affineParts(ex[0].arg);if(!ab)return null;
+ const rest=times(...factors.filter(v=>v!==ex[0])),[c,b]=scalar(rest),p=degree(b);
+ return p===null?null:{...ab,c,p};
+}
+function geometricMoment(q,p){
+ if(!(Math.abs(q)<1)||!Number.isInteger(p)||p<0||p>6)fail('幾何級数の収束・次数条件を満たしません');
+ const coefficients=[[1],[1],[1,1],[1,4,1],[1,11,11,1],[1,26,66,26,1],[1,57,302,302,57,1]][p];
+ return q*coefficients.reduce((s,v,i)=>s+v*q**i,0)/(1-q)**(p+1);
+}
+function shiftedSeries(a,k,alt){
+ if(!Number.isInteger(a)||a<0||a>16||!Number.isInteger(k)||(alt?k<=0:k<=1))return undefined;
+ const v=exactSpecial(alt?'Eta':'Zeta',k);if(v===undefined)return undefined;
+ let tail=v;for(let j=1;j<=a;j++)tail-=(alt&&j%2===0?-1:1)/j**k;
+ return alt&&a%2?-tail:tail;
+}
 export function sigmaTransform(e,mode){
  e=simplify(e);const x=X();
- if(isC(e))fail('Series requires a certified real kernel.');
  if(!['sum','alternating','weighted','weightedAlternating','powerSum','powerAlternating'].includes(mode))fail('Select a series mode.');
- const weighted=mode.startsWith('weighted'),alt=mode==='alternating'||mode==='weightedAlternating';
- const [c,b]=scalar(e),p=degree(b);
- if(mode==='powerSum'||mode==='powerAlternating'){
+ const weighted=mode.startsWith('weighted'),alt=mode==='alternating'||mode==='weightedAlternating',parameterPower=mode==='powerSum'||mode==='powerAlternating';
+ if(zero(e))return Z();
+ if(parameterPower){
+  if(isC(e))fail('複素数のパラメータ級数は枝の指定が必要です');
+  const alternating=mode==='powerAlternating',[c,b]=scalar(e),p=degree(b);
+  const amp=c>0?F('exp',times(n(Math.log(c)),x)):null;
   const odd=power(plus(times(n(2),x),n(-1)),-1);
-  if(mode==='powerAlternating'&&equal(e,odd))return fn('DirichletBeta',x);
-  if(c===1&&p!==null&&Number.isInteger(p)&&p<0&&p>=-8)return fn(mode==='powerAlternating'?'Eta':'Zeta',mul(n(-p),x));
+  if(amp&&alternating&&equal(b,odd))return times(amp,fn('DirichletBeta',x));
+  if(amp&&p!==null&&p!==0)return times(amp,fn(alternating?'Eta':'Zeta',times(n(-p),x)));
+  const em=exponentialSequence(e);
+  if(em&&em.p===0&&em.a!==0&&em.c>0){
+   const q=F('exp',times(n(em.a),x)),top=F('exp',times(n(Math.log(em.c)+em.a+em.b),x));
+   return quotient(top,plus(O(),times(n(alternating?1:-1),q)));
+  }
   fail('No certified parameter-power series for this kernel.');
  }
- if(p!==null&&Number.isInteger(p)&&Math.abs(p)<=8){
-  if(weighted)return mul(n(c),fn(alt?'Eta':'Zeta',add(x,n(-p))));
-  if(alt?p<0:p<-1){const v=exactSpecial(alt?'Eta':'Zeta',-p);if(v!==undefined)return n(c*v);}
+ // Linearity: each component must independently admit a convergent sum
+ // or a common right-half-plane of absolute convergence.
+ if(isC(e))return complex(sigmaTransform(e.re,mode),sigmaTransform(e.im,mode));
+ if(e.t==='a')return plus(...e.v.map(v=>sigmaTransform(v,mode)));
+ if(e.t==='n'){
+  if(weighted)return times(e,fn(alt?'Eta':'Zeta',x));
+  fail('非零定数列の無限級数は収束しません');
  }
- // A generic alternating series of an affine reciprocal. Odd indices are
- // created by x -> 2x-1, not by a dedicated odd-series operation.
+ const [c,b]=scalar(e),p=degree(b);
+ if(c!==1)return times(n(c),sigmaTransform(b,mode));
+ if(p!==null&&Math.abs(p)<=16){
+  if(weighted)return fn(alt?'Eta':'Zeta',plus(x,n(-p)));
+  if(alt?p<0:p<-1){const v=exactSpecial(alt?'Eta':'Zeta',-p);if(v!==undefined)return n(v);}
+ }
+ if(weighted)fail('この重み付き級数の特殊関数表示は未対応です');
  const odd=power(plus(times(n(2),x),n(-1)),-1);
- if(mode==='alternating'&&equal(e,odd))return n(Math.PI/4);
- if(mode==='alternating'&&equal(e,times(n(2),odd)))return n(Math.PI/2);
+ if(b.t==='p'&&b.e<0){
+  const ab=affineParts(b.b),k=-b.e;
+  if(ab&&ab.a>0&&ab.b>=0){const v=shiftedSeries(ab.b/ab.a,k,alt);if(v!==undefined)return n(v/ab.a**k);}
+  if(ab&&ab.a>0&&ab.b===-ab.a/2&&alt&&[1,3,5,7].includes(k)){
+   const v=exactSpecial('DirichletBeta',k);if(v!==undefined)return n(v*(2/ab.a)**k);
+  }
+ }
+ if(alt&&equal(e,odd))return n(Math.PI/4);
+ const em=exponentialSequence(e);
+ if(em&&em.a<0&&em.p>=0&&Number.isInteger(em.p)){
+  const q=Math.exp(em.a)*(alt?-1:1);return n((alt?-1:1)*em.c*Math.exp(em.b)*geometricMoment(q,em.p));
+ }
+ const t=expTrig(e);
+ if(t&&t.a<0&&['sin','cos'].includes(t.kind)){
+  const r=Math.exp(t.a)*(alt?-1:1),u=r*Math.cos(t.b),v=r*Math.sin(t.b),den=(1-u)**2+v*v;
+  return n((alt?-1:1)*(t.kind==='sin'?v:(u-u*u-v*v))/den);
+ }
+ const q=(e.t==='p'||e.t==='m')?quadraticParts(simplify(power(e,-1))):null;
+ if(q&&q.a>0){
+  if(q.b===0&&q.c>0){
+   const a=Math.sqrt(q.c/q.a),z=Math.PI*a;
+   return n((alt?1-z/Math.sinh(z):z/Math.tanh(z)-1)/(2*q.a*a*a));
+  }
+  const disc=q.b*q.b-4*q.a*q.c;
+  if(disc>0){
+   const a=(q.b-Math.sqrt(disc))/(2*q.a),b=(q.b+Math.sqrt(disc))/(2*q.a);
+   if(Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b<=16){
+    let sum=0;
+    if(alt)sum=shiftedSeries(a,1,true)-shiftedSeries(b,1,true);
+    else for(let k=a+1;k<=b;k++)sum+=1/k;
+    return n(sum/(q.a*(b-a)));
+   }
+  }
+ }
  fail('No certified convergent series value or transform for this kernel.');
 }
 export function parameterIntegral(e,mode){
- if(mode==='weightedInfinite')return researchTransform(e,'mellin');
- if(mode==='weightedUnit')return researchTransform(e,'beta');
+ e=simplify(e);const x=X();
+ const l=linear(e,v=>parameterIntegral(v,mode));if(l!==null)return l;
+ if(mode==='weightedInfinite'){
+  const m=expMonomial(e),em=exponentialSequence(e);
+  if(em&&em.a<0&&Math.abs(em.p)<=16){
+   const u=plus(x,n(em.p));
+   return times(n(em.c*Math.exp(em.b)),F('exp',times(n(-Math.log(-em.a)),u)),fn('Gamma',u));
+  }
+  if(m&&m.q<0&&Math.abs(m.p)<=16){
+   const u=times(n(.5),plus(x,n(m.p)));
+   return times(n(m.c/2),F('exp',times(n(-Math.log(-m.q)),u)),fn('Gamma',u));
+  }
+  return researchTransform(e,'mellin');
+ }
+ if(mode==='weightedUnit'){
+  const [c,b]=scalar(e),p=degree(b);
+  if(e.t==='n')return quotient(e,x);
+  if(p!==null)return quotient(n(c),plus(x,n(p)));
+  const oneMinus=plus(O(),times(n(-1),x)),factors=e.t==='m'?e.v:[e];
+  const beta=factors.find(v=>equal(v,power(oneMinus,-.5))||equal(v,oneMinus)||v.t==='p'&&equal(v.b,oneMinus)&&Number.isInteger(v.e)&&v.e>=0&&v.e<=8);
+  if(beta){
+   const rest=times(...factors.filter(v=>v!==beta)),[k,r]=scalar(rest),d=degree(r);
+   if(d!==null){
+    const u=plus(x,n(d));
+    if(equal(beta,power(oneMinus,-.5)))return times(n(k),fn('BetaHalf',u));
+    const j=equal(beta,oneMinus)?1:beta.e;
+    let top=k,den=u;for(let i=1;i<=j;i++){top*=i;den=times(den,plus(u,n(i)));}
+    return quotient(n(top),den);
+   }
+  }
+  if(e.t==='f'&&e.f==='log'&&e.arg.t==='x')return times(n(-1),power(x,-2));
+  return researchTransform(e,'beta');
+ }
  fail('Unsupported weighted integral.');
 }
 export function evaluateAt(e,a){
@@ -724,6 +895,10 @@ let poleKernels=null;
 export function pathIntegral(e,mode){
  e=simplify(e);const x=X();
  if(['lineReal','lineImag','lineDiag'].includes(mode)){
+  if(mode==='lineReal'&&!entire(e)){
+   if(isC(e))return complex(pathIntegral(e.re,mode),pathIntegral(e.im,mode));
+   assertHalfDomain(e,'plus');const p=primitiveOn(e,'plus');return minus(p,boundaryValue(p,'zero','plus'));
+  }
   if(!entire(e))fail('Line integral requires a certified entire integrand.');
   const p=integrate(e,0);
   if(!entire(p))fail('No certified entire primitive.');
