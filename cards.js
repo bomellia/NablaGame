@@ -9,7 +9,7 @@ export const CARDS = [
   {id:'SIGMA',label:'Σ',kind:'sigma',count:0,description:'通常・交代、または n⁻ˣ 重み付き級数（自分の場）'},
   {id:'EVAL',label:'f(a)',kind:'evaluate',count:8,description:'自分の場で値を代入（確定結果のみ）'},
   {id:'CONST_ADD',label:'+C',kind:'constant',count:4,description:'f(x)+C'},
-  {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)'},
+  {id:'CONST_MUL',label:'a□',kind:'scalar',count:2,description:'定数倍 a f(x)、または代表係数を1に正規化'},
 
   {id:'ZERO',label:'0',kind:'function',count:0,description:'基底0の追加／乗除算の材料'},
   {id:'ONE',label:'1',kind:'function',count:3,description:'基底1の追加／乗除算の材料'},
@@ -80,6 +80,7 @@ const splitSpecs=[
  ['LIMIT','ZERO_MINUS','lim 0⁻','\\lim_{x\\to0^-}',{limitType:'LIM_ZERO',side:'minus'}],
  ['LIMIT','SUP','lim sup','\\limsup_{x\\to\\infty}',{limitType:'LIMSUP'}],
  ['LIMIT','INF','lim inf','\\liminf_{x\\to\\infty}',{limitType:'LIMINF'}],
+ ['INTEGRAL','UNIT','∫₀¹','\\int_0^1',{integral:'unit'},2],
  ['INTEGRAL','INDEF','∫ dx','\\int\\!dx',{integral:'indef'},2],
  ['INTEGRAL','ZERO_PLUS','∫₀∞','\\int_0^\\infty',{integral:'zeroPlus'},3],
  ['INTEGRAL','MINUS_ZERO','∫−∞₀','\\int_{-\\infty}^0',{integral:'minusZero'}],
@@ -116,7 +117,7 @@ export const makeDeck = (extended=true) => CARDS.flatMap(c=>!extended&&c.expansi
 
 export const HAND_SIZE=8;
 export const MAX_DIMENSION=4;
-export const SCALES=[0.5,2,'i'];
+export const SCALES=[0.5,2,'i','-i'];
 export const cardPool=id=>CARD_MAP[id]?.kind==='function'?'function':'operator';
 
 export const LIMIT_CARDS=['LIMIT','LIM_PLUS','LIM_MINUS','LIM_ZERO','LIMSUP','LIMINF',...CARDS.filter(c=>c.base==='LIMIT').map(c=>c.id)];
@@ -138,10 +139,10 @@ export const integralIntervals=id=>INTEGRAL_INTERVALS[id]||[];
 export const integralInterval=(id,value)=>integralIntervals(id).find(i=>i.id===(value??integralIntervals(id)[0]?.id));
 
 export const POWERS=[-3,-2,-1,-.5,.5,2,3];
-export const AFFINE_SCALES=[-1,.5,1,2,'i'];
+export const AFFINE_SCALES=[-2,-1,-.5,.5,1,2,'i','-i'];
 export const AFFINE_SHIFTS=[-2,-1,0,1,2];
-export const SCALARS=[-2,-1,.5,2];
+export const SCALARS=['unit',-2,-1,.5,2];
 export const EVALUATION_POINTS=[-2,-1,0,.5,1,2,3,4,Math.PI];
 export const SIGMA_MODES=[['sum','Σ f(n)'],['alternating','Σ (−1)ⁿ⁻¹ f(n)'],['weighted','Σ f(n)/nˣ'],['weightedAlternating','Σ (−1)ⁿ⁻¹ f(n)/nˣ'],['powerSum','Σ f(n)ˣ'],['powerAlternating','Σ (−1)ⁿ⁻¹ f(n)ˣ']];
 export const LIMIT_TYPES=[['LIM_PLUS','+∞'],['LIM_MINUS','−∞'],['LIM_ZERO','0'],['LIMSUP','sup'],['LIMINF','inf']];
-export const INTEGRAL_MODES=[['indef','∫ dx'],...Object.values(INTEGRAL_INTERVALS).flat().map(v=>[v.id,v.label]),['weightedInfinite','∫₀∞ tˣ⁻¹ f(t) dt'],['weightedUnit','∫₀¹ tˣ⁻¹ f(t) dt'],['laplace','∫₀∞ e⁻ˣᵗ f(t) dt'],['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];
+export const INTEGRAL_MODES=[['indef','∫ dx'],['unit','0 → 1'],...Object.values(INTEGRAL_INTERVALS).flat().map(v=>[v.id,v.label]),['weightedInfinite','∫₀∞ tˣ⁻¹ f(t) dt'],['weightedUnit','∫₀¹ tˣ⁻¹ f(t) dt'],['laplace','∫₀∞ e⁻ˣᵗ f(t) dt'],['lineReal','0 → x'],['lineImag','0 → ix'],['lineDiag','0 → (1+i)x'],['circleHalf','CIRCLE r=1/2'],['circleOne','CIRCLE r=1'],['circleTwo','CIRCLE r=2']];

@@ -20,6 +20,15 @@ export function simplify(e){return isC(e)?complex(e.re,e.im):R.simplify(e);}
 const hyperbolicExp=(name,u)=>plus(times(n(.5),F('exp',u)),times(n(name==='sinh'?-.5:.5),F('exp',times(n(-1),u))));
 // Distribute a real scalar through a sum so Euler pairs cancel symbolically.
 export function linearScale(e,k){if(isC(e))return complex(linearScale(e.re,k),linearScale(e.im,k));if(e.t==='a')return plus(...e.v.map(v=>linearScale(v,k)));return times(n(k),e);}
+// Normalize a representative coefficient without changing ratios of terms.
+export function unitCoefficient(e){
+ e=simplify(e);if(zero(e))return e;
+ const component=isC(e)?(!zero(e.re)?e.re:e.im):e,parts=component.t==='a'?component.v:[component];
+ const term=parts.find(v=>v.t!=='n')||parts[0];
+ const k=term.t==='n'?term.v:term.t==='m'&&term.v[0]?.t==='n'?term.v[0].v:1;
+ if(!Number.isFinite(k)||k===0)fail('代表係数を確定できません');
+ return simplify(linearScale(e,1/k));
+}
 export function add(...items){
  if(!items.some(isC))return R.add(...items);
  const ps=items.map(pair);return complex(plus(...ps.map(p=>p[0])),plus(...ps.map(p=>p[1])));

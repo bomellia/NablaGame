@@ -1,7 +1,7 @@
 import {CARD_MAP, CONSTANTS, FUNCTION_CARDS,COMPLEX_FUNCTION_CARDS,makeDeck,HAND_SIZE,MAX_DIMENSION,SCALES,cardPool,LIMIT_CARDS,integralIntervals,integralInterval,POWERS,AFFINE_SCALES,AFFINE_SHIFTS,SCALARS,EVALUATION_POINTS,SIGMA_MODES,LIMIT_TYPES,INTEGRAL_MODES,fixedCardId} from './cards.js?v=0.60';
 import {Unsupported, x, constant, add, mul, div, derivative, integrate, inverse, fn,
   fromCard, limit, oscillatoryLimit, reduceBasis, display, expressionSize,
-  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative} from './game-math.js?v=0.60';
+  hasEmptyRealDomain, substituteNegX, simplify, realRepresentative, antiderivative,advancedOperation,compose,complex,linearScale,researchTransform,complexOperation,pathIntegral,pow,sigmaTransform,parameterIntegral,evaluateAt,gameLog,infiniteDerivative,unitCoefficient} from './game-math.js?v=0.60';
 import {researchOptions,complexOptions,pathOptions} from './special-values.js?v=0.60';
 import {ACHIEVEMENTS,OFFERINGS,AWAKENING_EFFECTS,virtualCards,achievementFor} from './awakening.js?v=0.60';
 import {routeCandidates,routeLabel,routePotential} from './awakening-routes.js?v=0.60';
@@ -140,7 +140,7 @@ export function normalizeGame(game){
     }
     state.strategyDeck=true;
   }
-  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53||!state.rules59||!state.rules60){
+  if(!state.rules34||!state.rules37||!state.rules39||!state.rules50||!state.rules51||!state.rules52||!state.rules53||!state.rules59||!state.rules60||!state.rules61){
     const oldConvert=id=>({
       SHIFT:'AFFINE',SCALE:'AFFINE',REFLECT:'AFFINE',PLUS_C:'CONST_ADD',
       SQRT:'POWER',SQUARE:'POWER',RECIP:'POWER',
@@ -166,7 +166,7 @@ export function normalizeGame(game){
       state.boards=state.boards.map(b=>b.slice(0,MAX_DIMENSION));
       state.log.unshift('次元上限変更により5個目以降の基底を除外しました。');
     }
-    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;state.rules59=true;state.rules60=true;
+    state.rules34=true;state.rules37=true;state.rules39=true;state.rules50=true;state.rules51=true;state.rules52=true;state.rules53=true;state.rules59=true;state.rules60=true;state.rules61=true;
   }
   // Old saves may have occupied up to six slots. Preserve ordinary bases and
   // earliest awakened seals; removed seals remain recorded as achievements.
@@ -186,7 +186,7 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
  // routes never determine the dealt cards. All cards come from the shared deck.
  const take=(h,predicate)=>{let i=deck.length-1;while(i>=0&&!predicate(deck[i]))i--;h.push(i<0?deck.pop():deck.splice(i,1)[0]);};
  const build=id=>['POWER','AFFINE','CONST_ADD','COMPOSE','DIV','MUL','LOG'].includes(id);
- const goal=id=>CARD_MAP[id]?.base==='SIGMA'||CARD_MAP[id]?.base==='INTEGRAL'&&['all','zeroPlus','laplace','weightedInfinite','weightedUnit','circleTwo','indef'].includes(CARD_MAP[id].fixed.integral)||id==='EVAL'||id==='LIMIT_ZERO';
+ const goal=id=>CARD_MAP[id]?.base==='SIGMA'||CARD_MAP[id]?.base==='INTEGRAL'&&['all','zeroPlus','laplace','weightedInfinite','weightedUnit','circleTwo','indef','unit'].includes(CARD_MAP[id].fixed.integral)||id==='EVAL'||id==='LIMIT_ZERO';
  for(const predicate of [build,build,goal,goal,id=>FUNCTION_CARDS.includes(id)])for(const h of hands)take(h,predicate);
  for(let i=5;i<HAND_SIZE;i++)for(const h of hands)h.push(deck.pop());
  for(let p=0;p<2;p++)hands[p]=shuffle(hands[p],random);
@@ -194,7 +194,7 @@ export function newGame({extended=true,difficulty='normal',startingPlayer=0,rand
   // The hand is random and independent of the chosen problem/kernel.
   // No problem-specific card or awakening is guaranteed.
   return {version:14,boards,hands,deck,awakened:[[],[]],achievements:[[],[]],rng:Math.floor(random()*4294967296)>>>0,turn:startingPlayer,
-    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,rules59:true,rules60:true,extended,difficulty,
+    turns:0,finished:false,winner:null,pending:null,compositionDeck:true,strategyDeck:true,rules34:true,rules37:true,rules39:true,rules50:true,rules51:true,rules52:true,rules53:true,rules54:true,rules59:true,rules60:true,rules61:true,extended,difficulty,
     log:['対戦を開始しました。基底を0次元にすると勝利です。']};
 }
 function opTargetRequired(kind) {return kind!=='function';}
@@ -257,9 +257,9 @@ export function validate(s,move) {
 function opSingle(id,basis,move,partner) {
   switch(id){
     case 'POWER':return pow(basis,move.power);
-    case 'AFFINE':return compose(basis,add(move.a==='i'?complex(constant(0),x()):mul(constant(move.a),x()),constant(move.b)));
+    case 'AFFINE':return compose(basis,add(['i','-i'].includes(move.a)?complex(constant(0),linearScale(x(),move.a==='i'?1:-1)):mul(constant(move.a),x()),constant(move.b)));
     case 'CONST_ADD':return add(basis,constant(move.C));
-    case 'CONST_MUL':return linearScale(basis,move.a);
+    case 'CONST_MUL':return move.a==='unit'?unitCoefficient(basis):linearScale(basis,move.a);
     case 'SIGMA':return sigmaTransform(basis,move.sigma);
     case 'EVAL':return evaluateAt(basis,move.point);
     case 'LIMIT':return opSingle(move.limitType,basis,move,partner);
@@ -281,7 +281,7 @@ function opSingle(id,basis,move,partner) {
     case 'MUL':return mul(basis,partner);
     case 'ADD':return add(basis,partner);
     case 'SUB':return add(basis,linearScale(partner,-1));
-    case 'SCALE':return compose(basis,move.a==='i'?complex(constant(0),x()):mul(constant(move.a),x()));
+    case 'SCALE':return compose(basis,['i','-i'].includes(move.a)?complex(constant(0),linearScale(x(),move.a==='i'?1:-1)):mul(constant(move.a),x()));
     case 'RECIP':{
       if(basis.t==='n'&&basis.v===0)throw new Unsupported('0の逆数は定義されません');
       return div(constant(1),basis);
@@ -403,7 +403,7 @@ export function applyMove(s,move,trace=null) {
     const fieldOffering=move.offering!=null;
     let affected=0;const skipped=[];
     const transformed=own.map((e,i)=>{
-      if(!fieldOffering)return simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e));
+      if(!fieldOffering){try{return simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e));}catch(error){if(error instanceof Unsupported||error instanceof RangeError)throw new Unsupported(`${move.owner===actor?'自分':'相手'}の第${i+1}基底：${error.message}`);throw error;}}
       try{const out=simplify(awakeningFieldEffect(card,e));checkComplexity(out,e);if(JSON.stringify(out)!==JSON.stringify(e))affected++;return out;}
       catch(error){if(!(error instanceof Unsupported||error instanceof RangeError))throw error;skipped.push(i);return e;}
     });
@@ -832,7 +832,7 @@ function tacticalMove(s,now,deadline,maxProbes){
   const targets=s.pending?.phase==='chain'?[s.pending.target]:b.map((_,j)=>j);
   for(const t of targets){
    if(c.base==='LIMIT'||['DIFF','LOG','INVERSE'].includes(id))push(i,t,c.fixed||{});
-   else if(c.base==='INTEGRAL'&&['all','zeroPlus','minusZero','symmetricX','laplace'].includes(c.fixed.integral))push(i,t,c.fixed);
+   else if(c.base==='INTEGRAL'&&['all','zeroPlus','minusZero','symmetricX','laplace','unit'].includes(c.fixed.integral))push(i,t,c.fixed);
    else if(id==='COMPLEX_OP')for(const complexOp of ['imag','real'])push(i,t,{complexOp});
    else if(['DIV','SUB','MUL','ADD'].includes(id))for(let j=0;j<b.length;j++)if(j!==t)push(i,t,{otherTarget:j});
   }

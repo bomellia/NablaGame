@@ -88,7 +88,7 @@ export function routeLabel(step){
  const {opts:o}=step,id=CARD_MAP[step.id]?.base||step.id;
  if(id==='POWER')return 'POWER '+o.power;
  if(id==='AFFINE')return 'x → '+o.a+'x'+(o.b>=0?'+':'')+o.b;
- if(id==='CONST_MUL')return '× '+o.a;
+ if(id==='CONST_MUL')return o.a==='unit'?'係数 → 1':'× '+o.a;
  if(id==='SIGMA')return SIGMA_MODES.find(v=>v[0]===o.sigma)?.[1]||'Σ';
  if(id==='INTEGRAL')return '∫ '+(INTEGRAL_MODES.find(v=>v[0]===o.integral)?.[1]||'')+(o.integral==='indef'?' · C='+o.C:'');
  if(id==='LIMIT')return 'lim '+({LIM_ZERO:'x → 0',LIM_PLUS:'x → +∞',LIM_MINUS:'x → −∞',LIMSUP:'sup',LIMINF:'inf'})[o.limitType];

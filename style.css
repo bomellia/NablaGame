@@ -306,3 +306,5 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* v0.60: keep longer awakening inscriptions within the same seal. */
 .awakened-art .awakened-name{font-size:7px}.awakened-art .awakened-inscription{gap:2px}.awakened-art .awakened-equation.long-equation{font-size:7px}
+
+.field-choices{display:flex;gap:5px;margin:3px 0}.field-choices button{flex:1;min-height:27px;border:1px solid var(--line);background:#2a241e;color:var(--paper);font-size:11px}.field-choices button[aria-pressed=true]{background:#d7bf91;color:#211c17}.field.field-selected{border-color:#efd17b;box-shadow:inset 0 0 0 1px #efd17b}
