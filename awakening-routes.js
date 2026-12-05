@@ -21,6 +21,8 @@ const R4=pow(X,-4),cos=fromCard('COS'),ex=fromCard('EXP'),exM=add(ex,n(-1)),cosM
 const zeroLimit=(from,to)=>edge('LIMIT',from,to,{limitType:'LIM_ZERO',side:'two'});
 const addConst=(from,to,C)=>edge('CONST_ADD',from,to,{C});
 export const AWAKENING_ROUTES=[
+ route('leibniz',integ(cauchy,pi4,'unit')),
+ route('beta3',affine(X,oddX,2,-1),power(oddX,pow(oddX,-3),-3),sigma(pow(oddX,-3),n(Math.PI**3/32),'alternating')),
  route('zeta4',q,power(Q,R4,-2),sigma(R4,n(Math.PI**4/90),'sum')),
  route('zeta4',recip,sigma(R,Z,'powerSum'),ev(Z,n(Math.PI**4/90),4)),
  route('zeta4',sigma(n(1),Z,'weighted'),ev(Z,n(Math.PI**4/90),4)),

@@ -373,6 +373,7 @@ export function feedbackEnglish(reason){
  const s=String(reason??'').trim();
  if(!s)return '';
  if(messages.has(s))return messages.get(s);
+ const field=/^(自分|相手)の第(\d+)基底：(.+)$/.exec(s);if(field)return (field[1]==='自分'?'Own':'Enemy')+' basis '+field[2]+': '+feedbackEnglish(field[3]);
  // Unknown future diagnostics still receive an intelligible English summary.
  if(/[ぁ-んァ-ヶ一-龯]/.test(s)){
   if(/積分/.test(s))return 'Integral cannot be evaluated.';

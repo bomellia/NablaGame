@@ -35,6 +35,8 @@ const X=x(),eq=(a,b)=>JSON.stringify(simplify(a))===JSON.stringify(simplify(b));
 const exact=(e,v)=>e?.t==='n'&&Math.abs(e.v-v)<1e-9*Math.max(1,Math.abs(v));
 const expKernel=div(add(fn('exp',X),n(-1)),X),cosKernel=div(add(fn('cos',X),n(-1)),pow(X,2)),logKernel=div(fn('log',add(n(1),X)),X);
 export function achievementFor(card,before,move,after){
+ if(card==='INTEGRAL'&&move.integral==='unit'&&eq(before,pow(add(n(1),pow(X,2)),-1))&&exact(after,Math.PI/4))return 'leibniz';
+ if(card==='SIGMA'&&move.sigma==='alternating'&&eq(before,pow(add(mul(n(2),X),n(-1)),-3))&&exact(after,Math.PI**3/32))return 'beta3';
  if(card==='INTEGRAL'&&move.integral==='laplace'){
   const c=pow(add(n(1),pow(X,2)),-1);
   if(eq(before,fn('sin',X))&&eq(after,c))return 'laplaceSin';
