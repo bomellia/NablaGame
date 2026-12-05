@@ -373,6 +373,8 @@ export function feedbackEnglish(reason){
  const s=String(reason??'').trim();
  if(!s)return '';
  if(messages.has(s))return messages.get(s);
+ if(/式が複雑すぎます/.test(s))return 'Expression size limit exceeded.';
+ const failures=/^全体微分：(\d+)個の基底で演算不可$/.exec(s);if(failures)return failures[1]+' basis operation(s) failed.';
  const field=/^(自分|相手)の第(\d+)基底：(.+)$/.exec(s);if(field)return (field[1]==='自分'?'Own':'Enemy')+' basis '+field[2]+': '+feedbackEnglish(field[3]);
  // Unknown future diagnostics still receive an intelligible English summary.
  if(/[ぁ-んァ-ヶ一-龯]/.test(s)){

@@ -67,7 +67,7 @@ export function initialBoard(random=Math.random){return initialBoards(random)[0]
 export const MAX_EXPRESSION_SIZE=20;
 function checkComplexity(after,before){
  const size=expressionSize(after),old=expressionSize(before);
- if(size>MAX_EXPRESSION_SIZE&&size>old)throw new Unsupported('式が複雑すぎます。より簡潔な演算を選択してください。');
+ if(size>MAX_EXPRESSION_SIZE&&size>old){const error=new Unsupported('式が複雑すぎます。より簡潔な演算を選択してください。');error.complexity={before:old,after:size,max:MAX_EXPRESSION_SIZE};throw error;}
 }
 function safeDerivative(e){
  const value=simplify(derivative(simplify(e)));
@@ -416,16 +416,28 @@ export function applyMove(s,move,trace=null) {
     info=`${card.label} を基底に追加`;
   } else if(card.kind==='global') {
     const fieldOffering=move.offering!=null;
-    let affected=0;const skipped=[];
+    let affected=0;const skipped=[],failures=[];
     const transformed=own.map((e,i)=>{
-      if(!fieldOffering){try{return simplify(id==='DELTA'?safeDerivative(safeDerivative(e)):safeDerivative(e));}catch(error){if(error instanceof Unsupported||error instanceof RangeError)throw new Unsupported(`${move.owner===actor?'自分':'相手'}の第${i+1}基底：${error.message}`);throw error;}}
-      try{const out=simplify(awakeningFieldEffect(card,e));checkComplexity(out,e);if(JSON.stringify(out)!==JSON.stringify(e))affected++;return out;}
-      catch(error){if(!(error instanceof Unsupported||error instanceof RangeError))throw error;skipped.push(i);return e;}
+      let stage=id==='DELTA'?'微分（1階）':'微分';
+      try{
+        let out;
+        if(fieldOffering){stage='覚醒能力';out=simplify(awakeningFieldEffect(card,e));}
+        else{out=safeDerivative(e);if(id==='DELTA'){stage='微分（2階）';out=safeDerivative(out);}out=simplify(out);}
+        stage='式の複雑さ制限';checkComplexity(out,e);
+        if(JSON.stringify(out)!==JSON.stringify(e))affected++;
+        return out;
+      }catch(error){
+        if(!(error instanceof Unsupported||error instanceof RangeError))throw error;
+        const failure={owner:move.owner,index:i,expr:e,stage:error.complexity?'式の複雑さ制限':stage,reason:error.message,...(error.complexity?{complexity:error.complexity}:{})};
+        failures.push(failure);if(fieldOffering)skipped.push(i);return e;
+      }
     });
-    if(fieldOffering&&!affected)throw new Unsupported('全体演算で変化する確定済み基底がありません');
-    if(trace&&fieldOffering){trace.skipped=skipped;trace.affected=affected;}
+    if((!fieldOffering&&failures.length)||(fieldOffering&&!affected)){
+      const error=new Unsupported(fieldOffering?'全体演算で変化する確定済み基底がありません':`全体微分：${failures.length}個の基底で演算不可`);
+      error.failures=failures;throw error;
+    }
+    if(trace&&fieldOffering){trace.skipped=skipped;trace.affected=affected;trace.failures=failures;}
     own.splice(0,own.length,...transformed);
-    for(let i=0;i<transformed.length;i++)checkComplexity(transformed[i],s.boards[move.owner][i]);
     if(trace)trace.result=transformed;
     info=fieldOffering?`${card.label}：${affected}個変換、${skipped.length}個未確定`:`場全体を${id==='DELTA'?'2階':'1階'}微分`;
   } else {
@@ -486,7 +498,7 @@ export function preview(s,move) {
     const effect={};const after=applyMove(s,move,effect);
     return {ok:true,state:after,effect,delta:[after.boards[0].length-s.boards[0].length,after.boards[1].length-s.boards[1].length],description:after.log[0]};
   } catch(e) {
-    if(e instanceof Unsupported || e instanceof RangeError)return {ok:false,reason:e.message};
+    if(e instanceof Unsupported || e instanceof RangeError)return {ok:false,reason:e.message,...(e.failures?.length?{failures:e.failures}:{}),...(e.complexity?{complexity:e.complexity}:{})};
     throw e;
   }
 }
