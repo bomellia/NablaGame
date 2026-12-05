@@ -1,4 +1,4 @@
-import {CARD_MAP} from './cards.js?v=0.61';
+import {CARD_MAP} from './cards.js?v=0.62';
 import {virtualCards} from './awakening.js?v=0.61';
 import {latexNumber} from './number-format.js?v=0.15';
 import {orderedTerms} from './normalization.js?v=0.49';

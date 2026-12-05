@@ -9,7 +9,7 @@ test('own field derivative, negative imaginary substitution and whole-expression
  const s=newGame({random:()=>.37});s.boards[0]=[p(X,2),f('sin',X),f('exp',X)];s.hands[0][0]='NABLA';
  const q=preview(s,{cardIndex:0,owner:0,target:null});assert.ok(q.ok,q.reason);eq(q.effect.result[0],m(n(2),X));eq(q.effect.result[1],f('cos',X));assert.ok(legalMoves(s).some(v=>v.cardIndex===0&&v.owner===0));
  s.hands[0][0]='AFFINE';const r=preview(s,{cardIndex:0,owner:0,target:2,a:'-i',b:0});assert.ok(r.ok,r.reason);eq(r.effect.result[0],fromCard('C_NEG_EULER'));
- s.boards[0][0]=m(n(3),p(X,2));s.hands[0][0]='CONST_MUL';const z=preview(s,{cardIndex:0,owner:0,target:0,a:'unit'});assert.ok(z.ok,z.reason);eq(z.effect.result[0],p(X,2));eq(unitCoefficient(complex(m(n(3),X),n(6))),complex(X,n(2)));
+ s.boards[0][0]=m(n(3),p(X,2));const z=preview(s,{normalize:true,owner:0,target:0});assert.ok(z.ok,z.reason);eq(z.effect.result[0],p(X,2));eq(unitCoefficient(complex(m(n(3),X),n(6))),complex(X,n(2)));
 });
 test('certified series identities and divergent series rejection',()=>{
  near(sigmaTransform(fromCard('NEGEXP'),'sum'),1/Math.expm1(1));
@@ -44,5 +44,5 @@ test('all registered routes still complete and deck migration preserves inventor
   for(let i=0;i<r.steps.length;i++){const st=r.steps[i],last=i===r.steps.length-1,move={cardIndex:s.hands[0].indexOf(st.id),owner:0,target:0,...st.opts,...(!last?{continue:true}:{})};if(st.material)move.partnerIndex=s.hands[0].indexOf(st.material);const z=preview(s,move);assert.ok(z.ok,r.goal+': '+z.reason);if(last)assert.equal(z.effect.awakening,r.goal);else eq(z.effect.result[0],st.to);s=z.state;}
  }
  assert.equal(makeDeck().length,160);assert.equal(makeDeck(false).length,150);
- const old=newGame({random:()=>.37});delete old.rules61;old.deck=old.deck.filter(id=>id!=='INTEGRAL_UNIT');const migrated=normalizeGame(old);assert.deepEqual([...migrated.hands.flat(),...migrated.deck].sort(),makeDeck().sort());assert.deepEqual(normalizeGame(migrated),migrated);
+ const old=newGame({random:()=>.37});delete old.rules61;old.deck=old.deck.filter(id=>id!=='INT_HALF');const migrated=normalizeGame(old);assert.deepEqual([...migrated.hands.flat(),...migrated.deck].sort(),makeDeck().sort());assert.deepEqual(normalizeGame(migrated),migrated);
 });

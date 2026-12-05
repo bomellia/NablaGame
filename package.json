@@ -14,6 +14,7 @@
     "test:v58": "node --test tests/v58.test.mjs",
     "test:v59": "node --test tests/v59.test.mjs",
     "test:v60": "node --test tests/v60.test.mjs",
-    "test:v61": "node --test tests/v61.test.mjs"
+    "test:v61": "node --test tests/v61.test.mjs",
+    "test:v62": "node --test tests/v62.test.mjs"
   }
 }
