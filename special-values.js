@@ -6,7 +6,7 @@ export function exactSpecial(name,x){
  case 'Eta':if(x===1)return Math.LN2;if(x===0)return .5;if(x===2)return Math.PI**2/12;if(x===4)return 7*Math.PI**4/720;if(x===6)return 31*Math.PI**6/30240;if(x===8)return 127*Math.PI**8/1209600;if(x<0&&Number.isInteger(x/2))return 0;break;
  case 'DirichletBeta':if(x===1)return Math.PI/4;if(x===3)return Math.PI**3/32;if(x===5)return 5*Math.PI**5/1536;if(x===7)return 61*Math.PI**7/184320;if(x===0)return .5;break;
  case 'Gamma':if(x===.5)return Math.sqrt(Math.PI);if(x>0&&x<=16&&Number.isInteger(x*2)){let a=x,v=1;while(a>1){a--;v*=a;}return v*(a===.5?Math.sqrt(Math.PI):1);}break;
- case 'BetaHalf':if(x===.5)return Math.PI;if(x===1)return 2;break;
+ case 'BetaHalf':if(x>0&&x<=16&&Number.isInteger(x*2)){let a=x,v=1;while(a>1){a--;v*=a/(a+.5);}return v*(a===.5?Math.PI:2);}break;
  case 'PolyLog2':if(x===0)return 0;if(x===1)return Math.PI**2/6;if(x===-1)return -(Math.PI**2)/12;break;
  case 'PolyLog3':if(x===0)return 0;break;
  }
